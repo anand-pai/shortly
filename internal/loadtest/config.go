@@ -128,7 +128,7 @@ func (c Config) Validate() error {
 	if c.CompanyPool < 1 || c.CompanyPool > maxCompanyPool {
 		return fmt.Errorf("company-pool must be between 1 and %d", maxCompanyPool)
 	}
-	minURL := len(longURLPrefix) + 1
+	minURL := minLongURLBytes()
 	if c.LongURLBytes < minURL || c.LongURLBytes > maxLongURLBytes {
 		return fmt.Errorf("long-url-bytes must be between %d and %d", minURL, maxLongURLBytes)
 	}

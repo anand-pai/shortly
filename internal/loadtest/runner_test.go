@@ -122,9 +122,8 @@ type memCreate struct {
 }
 
 func (m *memCreate) Create(_ context.Context, longURL, companyID string, channel int32) (string, error) {
-	parsed, err := urlParseOK(longURL)
-	id, idErr := strconv.Atoi(strings.TrimPrefix(companyID, "c-"))
-	if err != nil || !parsed || len(longURL) != m.urlBytes || idErr != nil || id < 0 || id >= m.pool {
+	id, idErr := strconv.Atoi(strings.TrimPrefix(companyID, "z"))
+	if !realisticLongURL(longURL) || !companyIDPattern.MatchString(companyID) || len(longURL) != m.urlBytes || idErr != nil || id < 0 || id >= m.pool {
 		m.bad.Add(1)
 		return "", errors.New("bad payload")
 	}
@@ -135,13 +134,6 @@ func (m *memCreate) Create(_ context.Context, longURL, companyID string, channel
 		m.rcs.Add(1)
 	}
 	return fmt.Sprintf("%08x", m.n.Add(1)), nil
-}
-
-func urlParseOK(raw string) (bool, error) {
-	if !strings.HasPrefix(raw, longURLPrefix) {
-		return false, nil
-	}
-	return true, nil
 }
 
 type memClick struct {
@@ -419,10 +411,10 @@ func (s *stubShortener) CreateShortUrl(_ context.Context, req *gen.CreateUrlRequ
 	if req.GetChannel() != 1 || req.GetIsAdvc() != 0 {
 		return nil, status.Error(codes.InvalidArgument, "channel")
 	}
-	if len(req.GetLongUrl()) != s.longURLBytes || !strings.HasPrefix(req.GetLongUrl(), longURLPrefix) {
+	if len(req.GetLongUrl()) != s.longURLBytes || !realisticLongURL(req.GetLongUrl()) {
 		return nil, status.Error(codes.InvalidArgument, "long url")
 	}
-	if !strings.HasPrefix(req.GetCompanyId(), "c-") {
+	if !companyIDPattern.MatchString(req.GetCompanyId()) {
 		return nil, status.Error(codes.InvalidArgument, "company")
 	}
 	s.mu.Lock()

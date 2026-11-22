@@ -33,3 +33,20 @@ func TestClickerStopsAtRedirect(t *testing.T) {
 		t.Fatal("client followed the redirect")
 	}
 }
+
+func TestRandomProbeSlug(t *testing.T) {
+	seen := map[string]bool{}
+	for i := 0; i < 20; i++ {
+		slug, err := randomProbeSlug()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slugPattern.MatchString(slug) {
+			t.Fatalf("slug %q", slug)
+		}
+		seen[slug] = true
+	}
+	if len(seen) < 2 {
+		t.Fatal("probe slug did not vary")
+	}
+}

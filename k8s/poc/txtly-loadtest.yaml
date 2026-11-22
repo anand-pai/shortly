@@ -35,17 +35,17 @@ spec:
         - name: HTTP_BASE
           value: http://txtly-svc:8001
         - name: RPS
-          value: "18000"
+          value: "50000"
         - name: WRITE_PERCENT
-          value: "90"
+          value: "80"
         # 70 with RPS 50000 is 35000 SMS rps and 15000 RCS/WA rps.
         # Empty keeps the binary default (every create uses channel 1).
         - name: SMS_PERCENT
-          value: ""
+          value: "50"
         - name: DURATION
-          value: 5m
+          value: 10m
         - name: COMPANY_POOL
-          value: "1000"
+          value: "5000"
         - name: WORKERS
           value: "512"
         - name: GRPC_CONNS

@@ -14,7 +14,7 @@ func TestLongURL(t *testing.T) {
 		t.Fatalf("len %d", len(got))
 	}
 	parsed, err := url.Parse(got)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || !realisticLongURL(got) {
 		t.Fatalf("url %q err %v", got, err)
 	}
 	again := rand.New(rand.NewSource(5))
@@ -25,8 +25,13 @@ func TestLongURL(t *testing.T) {
 
 func TestCompanyIDs(t *testing.T) {
 	ids := companyIDs(4)
-	if len(ids) != 4 || ids[0] != "c-0" || ids[3] != "c-3" {
+	if len(ids) != 4 || ids[0] != "z0" || ids[3] != "z3" {
 		t.Fatalf("%v", ids)
+	}
+	for _, id := range ids {
+		if !companyIDPattern.MatchString(id) {
+			t.Fatalf("company id %q", id)
+		}
 	}
 }
 

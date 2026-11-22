@@ -2,6 +2,7 @@ package loadtest
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -19,7 +20,7 @@ import (
 	grpc_health_v1 "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-const probeSlug = "00000000"
+const probeSlugAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 
 // Clients are the plaintext gRPC and HTTP pools used by a run.
 type Clients struct {
@@ -94,7 +95,8 @@ func waitReady(ctx context.Context, conn *grpc.ClientConn) error {
 	}
 }
 
-// Probe checks gRPC health and that the redirect port answers a slug GET.
+// Probe checks gRPC health and that the redirect port answers one slug GET.
+// The slug is random, so the check is not pinned to a single partition.
 // A 404 is a healthy miss. A 302 means that slug already exists.
 func (c *Clients) Probe(ctx context.Context) error {
 	pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -106,14 +108,30 @@ func (c *Clients) Probe(ctx context.Context) error {
 	if resp.GetStatus() != grpc_health_v1.HealthCheckResponse_SERVING {
 		return fmt.Errorf("grpc health: %s", resp.GetStatus().String())
 	}
-	code, err := c.Clicker.Click(pctx, probeSlug)
+	slug, err := randomProbeSlug()
 	if err != nil {
 		return fmt.Errorf("redirect probe: %w", err)
 	}
+	code, err := c.Clicker.Click(pctx, slug)
+	if err != nil {
+		return fmt.Errorf("redirect probe %s: %w", slug, err)
+	}
 	if code != http.StatusNotFound && code != http.StatusFound {
-		return fmt.Errorf("redirect probe: status %d", code)
+		return fmt.Errorf("redirect probe %s: status %d", slug, code)
 	}
 	return nil
+}
+
+func randomProbeSlug() (string, error) {
+	var raw [8]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	slug := make([]byte, len(raw))
+	for i, b := range raw {
+		slug[i] = probeSlugAlphabet[int(b)%len(probeSlugAlphabet)]
+	}
+	return string(slug), nil
 }
 
 // Close releases the pools.

@@ -46,7 +46,7 @@ Examples:
 	flag.StringVar(&cfg.GRPCAddr, "grpc-addr", cfg.GRPCAddr, "plaintext gRPC host:port of CreateShortUrl")
 	flag.StringVar(&cfg.HTTPBase, "http-base", cfg.HTTPBase, "redirect server base URL, for example http://127.0.0.1:8001")
 	flag.IntVar(&cfg.CompanyPool, "company-pool", cfg.CompanyPool, "distinct company_id values, drawn uniformly")
-	flag.IntVar(&cfg.LongURLBytes, "long-url-bytes", cfg.LongURLBytes, "random https long URL size in bytes")
+	flag.IntVar(&cfg.LongURLBytes, "long-url-bytes", cfg.LongURLBytes, "realistic https long URL size in bytes")
 	flag.IntVar(&cfg.WarmupSlugs, "warmup-slugs", cfg.WarmupSlugs, "creates stored before clicks start")
 	flag.DurationVar(&cfg.WarmupTimeout, "warmup-timeout", cfg.WarmupTimeout, "warmup deadline; 0 derives one from rps and warmup-slugs")
 	flag.IntVar(&cfg.Workers, "workers", cfg.Workers, "in-flight requests; raise with rps if latency is more than a few milliseconds")
