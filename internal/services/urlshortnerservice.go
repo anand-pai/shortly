@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	gen "shortly/gen/proto"
 	"shortly/helpers"
@@ -80,10 +81,19 @@ func (s *UrlShortnerService) CreateShortUrl(ctx context.Context, req *gen.Create
 	shortUrl, err := s.txtlyRepo.CreateShortURL(ctx, shortUrlPayload)
 	if err != nil {
 		logger.Error("failed to create short url", zap.Error(err))
+		if isWriteTimeout(err) {
+			return nil, status.Errorf(codes.Unavailable, "write timed out, retry later")
+		}
 		return nil, status.Errorf(codes.Internal, "failed to create short url")
 	}
 
 	return &gen.CreateUrlResponse{
 		ShortUrl: fmt.Sprintf("http://%s/%s", helpers.GetEnv("SHORTLY_DOMAIN"), shortUrl.Slug),
 	}, nil
+}
+
+// isWriteTimeout reports whether a Scylla write failed because the request
+// deadline passed or the server did not answer within the driver timeout.
+func isWriteTimeout(err error) bool {
+	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, gocql.ErrTimeoutNoResponse)
 }

@@ -26,6 +26,18 @@ func NewScyllaSession() *gocql.Session {
 	cluster.DisableInitialHostLookup = disableHostLookup == "true"
 	cluster.Consistency = gocql.ParseConsistency(consistency)
 	cluster.Timeout = 5 * time.Second
+
+	// Send each request to a replica that owns its partition key (token-aware),
+	// falling back to DC-local round-robin when routing info is unavailable.
+	localDC := helpers.GetEnv("SCYLLA_LOCAL_DC")
+	if localDC == "" {
+		localDC = "dc1"
+	}
+	cluster.PoolConfig.HostSelectionPolicy = gocql.TokenAwareHostPolicy(gocql.DCAwareRoundRobinPolicy(localDC))
+
+	// Retry once on another host, e.g. when a node is down. gocql only retries a
+	// write that may have executed if every statement in it is marked idempotent.
+	cluster.RetryPolicy = &gocql.SimpleRetryPolicy{NumRetries: 1}
 	cluster.Authenticator = gocql.PasswordAuthenticator{
 		Username: username,
 		Password: password,

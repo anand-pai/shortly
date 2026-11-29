@@ -92,8 +92,14 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 	batch.Query(r.insertCompanyUrlsCreatedCQL(), shortUrl.CompanyId, bucket, shortUrl.Created, shortUrl.Slug)
 	batch.Query(r.insertCompanyUrlsExpiryCQL(), shortUrl.CompanyId, shortUrl.Expiry, shortUrl.Slug)
 
+	// Each statement is an INSERT with fixed values, so running the batch again
+	// after a timeout writes the same rows. Mark them idempotent so gocql may retry.
+	for i := range batch.Entries {
+		batch.Entries[i].Idempotent = true
+	}
+
 	if err := r.session.ExecuteBatch(batch); err != nil {
-		return models.ShortUrl{}, fmt.Errorf("insert cql error : %v", err)
+		return models.ShortUrl{}, fmt.Errorf("insert cql error : %w", err)
 	}
 
 	return shortUrl, nil
