@@ -1,65 +1,67 @@
-# Sleeps, like txtly-app, so a locally built binary can be copied in.
-# No image build. From a Linux binary named "loadtest" in the current directory:
-#
-#   kubectl apply -f k8s/poc/txtly-loadtest.yaml
-#   ./copy-loadtest.sh
-#   kubectl exec -n scylla txtly-loadtest -- tail -f /tmp/loadtest.log
-#
-# Build that binary on a machine with Go, not in this VM:
-#   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o loadtest ./cmd/loadtest
-#
-# Edit the env values to change rate and mix, then run copy-loadtest.sh again.
-apiVersion: v1
-kind: Pod
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   name: txtly-loadtest
   namespace: scylla
   labels:
     app: txtly-loadtest
 spec:
-  restartPolicy: Always
-  nodeSelector:
-    name: scylladb
-  tolerations:
-    - key: "name"
-      operator: "Equal"
-      value: "scylladb"
-      effect: "NoSchedule"
-  containers:
-    - name: loadtest
-      image: debian:bookworm-slim
-      command: ["sleep", "infinity"]
-      env:
-        - name: GRPC_ADDR
-          value: txtly-svc:8080
-        - name: HTTP_BASE
-          value: http://txtly-svc:8001
-        - name: RPS
-          value: "50000"
-        - name: WRITE_PERCENT
-          value: "80"
-        # 70 with RPS 50000 is 35000 SMS rps and 15000 RCS/WA rps.
-        # Empty keeps the binary default (every create uses channel 1).
-        - name: SMS_PERCENT
-          value: "50"
-        - name: DURATION
-          value: 10m
-        - name: COMPANY_POOL
-          value: "5000"
-        - name: WORKERS
-          value: "512"
-        - name: GRPC_CONNS
-          value: "64"
-        - name: HTTP_CONNS
-          value: "512"
-        - name: WARMUP_SLUGS
-          value: "20000"
-        - name: REPORT_INTERVAL
-          value: 5s
-      resources:
-        requests:
-          cpu: 200m
-          memory: 256Mi
-        limits:
-          cpu: "2"
-          memory: 1Gi
+  replicas: 3
+  selector:
+    matchLabels:
+      app: txtly-loadtest
+  template:
+    metadata:
+      labels:
+        app: txtly-loadtest
+    spec:
+      nodeSelector:
+        name: scylladb
+      tolerations:
+        - key: "name"
+          operator: "Equal"
+          value: "scylladb"
+          effect: "NoSchedule"
+      containers:
+        - name: loadtest
+          image: debian:bookworm-slim
+          command: ["sleep", "infinity"]
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: GRPC_ADDR
+              value: txtly-svc:8080
+            - name: HTTP_BASE
+              value: http://txtly-svc:8001
+            # Per pod, not total.
+            - name: RPS
+              value: "20000"
+            - name: WRITE_PERCENT
+              value: "70"
+            # 70 with RPS 50000 is 35000 SMS rps and 15000 RCS/WA rps.
+            # Empty keeps the binary default (every create uses channel 1).
+            - name: SMS_PERCENT
+              value: "70"
+            - name: DURATION
+              value: 30m
+            - name: COMPANY_POOL
+              value: "500"
+            - name: WORKERS
+              value: "512"
+            - name: GRPC_CONNS
+              value: "64"
+            - name: HTTP_CONNS
+              value: "512"
+            - name: WARMUP_SLUGS
+              value: "20000"
+            - name: REPORT_INTERVAL
+              value: 5s
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
