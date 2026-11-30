@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"shortly/helpers"
 	"shortly/models"
 	"time"
 
@@ -86,7 +87,16 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 		shortUrl.Expiry = expiry
 	}
 
-	batch := r.session.Batch(gocql.LoggedBatch).WithContext(ctx)
+	batch := &gocql.Batch{}
+
+	batchMode := helpers.GetEnv("GOCQL_LOGGED_BATCH_MODE")
+	if batchMode == "1" {
+		batch = r.session.Batch(gocql.LoggedBatch)
+	} else {
+		batch = r.session.Batch(gocql.UnloggedBatch)
+	}
+
+	batch = batch.WithContext(ctx)
 
 	batch.Query(r.insertURLMappingCQL(), shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc)
 	batch.Query(r.insertCompanyUrlsCreatedCQL(), shortUrl.CompanyId, bucket, shortUrl.Created, shortUrl.Slug)
