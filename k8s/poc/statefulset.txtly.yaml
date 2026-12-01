@@ -4,7 +4,7 @@ metadata:
   name: txtly-app
 spec:
   serviceName: "txtly-headless"
-  replicas: 15
+  replicas: 20
   podManagementPolicy: Parallel
   selector:
     matchLabels:
@@ -47,5 +47,5 @@ spec:
               cpu: 100m
               memory: 128Mi
             limits:
-              cpu: "1000m"
+              cpu: 2000m
               memory: 512Mi

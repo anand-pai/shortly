@@ -12,20 +12,29 @@ import (
 )
 
 const defaultUrlMappingTable = "url_mappings"
-const defaultcompanyUrlCreatedTable = "company_urls_created"
-const defaultcompanyUrlExpiryTable = "company_urls_expiry"
+const defaultCompanyUrlsByCreatedTable = "company_urls_by_created"
+const defaultCompanyUrlsByExpiryTable = "company_urls_by_expiry"
+
+// Scylla rejects a TTL above 20 years.
+const maxTTLSeconds = 630720000
 
 var ErrSlugNotFound = errors.New("slug mapping not found")
+var ErrInvalidExpiry = errors.New("expiry must be in the future")
 
 type ScyllaTxtlyRepository struct {
-	session *gocql.Session
+	session  *gocql.Session
+	policies *policyResolver
 }
 
 func NewScyllaTxtlyRepository(session *gocql.Session) *ScyllaTxtlyRepository {
 	return &ScyllaTxtlyRepository{
-		session: session,
+		session:  session,
+		policies: newPolicyResolver(session),
 	}
 }
+
+// Every insert carries USING TTL so Scylla expires the row at expiry_at without
+// writing a delete tombstone.
 
 func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 	return fmt.Sprintf(`
@@ -34,30 +43,46 @@ func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 			long_url,
 			channel,
 			company_id,
-			advanced
-		) VALUES (?, ?, ?, ?, ?)
+			advanced,
+			created_at,
+			expiry_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?)
+		USING TTL ?
 	`, defaultUrlMappingTable)
 }
 
-func (r *ScyllaTxtlyRepository) insertCompanyUrlsCreatedCQL() string {
+func (r *ScyllaTxtlyRepository) insertCompanyUrlsByCreatedCQL() string {
 	return fmt.Sprintf(`
 		INSERT INTO %s (
 			company_id,
-			bucket,
-			created,
-			slug
-		) VALUES (?, ?, ?,?)
-	`, defaultcompanyUrlCreatedTable)
+			created_bucket,
+			shard_id,
+			created_at,
+			slug,
+			expiry_at,
+			channel,
+			advanced,
+			long_url
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		USING TTL ?
+	`, defaultCompanyUrlsByCreatedTable)
 }
 
-func (r *ScyllaTxtlyRepository) insertCompanyUrlsExpiryCQL() string {
+func (r *ScyllaTxtlyRepository) insertCompanyUrlsByExpiryCQL() string {
 	return fmt.Sprintf(`
 		INSERT INTO %s (
 			company_id,
-			expiry,
-			slug
-		) VALUES (?,?,?)
-	`, defaultcompanyUrlExpiryTable)
+			expiry_bucket,
+			shard_id,
+			expiry_at,
+			slug,
+			created_at,
+			channel,
+			advanced,
+			long_url
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		USING TTL ?
+	`, defaultCompanyUrlsByExpiryTable)
 }
 
 func (r *ScyllaTxtlyRepository) getBySlug() string {
@@ -68,6 +93,18 @@ func (r *ScyllaTxtlyRepository) getBySlug() string {
 	`, defaultUrlMappingTable)
 }
 
+// ttlSeconds is the lifetime of a row written at now that must expire at expiry.
+func ttlSeconds(now, expiry time.Time) (int, error) {
+	ttl := int64(expiry.Sub(now) / time.Second)
+	if ttl <= 0 {
+		return 0, ErrInvalidExpiry
+	}
+	if ttl > maxTTLSeconds {
+		ttl = maxTTLSeconds
+	}
+	return int(ttl), nil
+}
+
 func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl models.ShortUrl) (models.ShortUrl, error) {
 
 	if shortUrl.CompanyId == "" {
@@ -75,32 +112,51 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 	}
 
 	now := time.Now().UTC()
-	bucket := fmt.Sprintf("%d-%d", now.Year(), int(now.Month()))
 
 	if shortUrl.Created.IsZero() {
 		shortUrl.Created = now
 	}
 
-	expiry := now.AddDate(0, 6, 0)
-
 	if shortUrl.Expiry.IsZero() {
-		shortUrl.Expiry = expiry
+		shortUrl.Expiry = now.AddDate(0, 6, 0)
 	}
 
-	batch := &gocql.Batch{}
+	ttl, err := ttlSeconds(now, shortUrl.Expiry)
+	if err != nil {
+		return models.ShortUrl{}, err
+	}
+
+	// Each listing table resolves the company's policy epoch at the timestamp it
+	// is keyed by, so a tier change never moves rows that are already written.
+	policies := r.policies.Policies(ctx, shortUrl.CompanyId)
+	createdPolicy := selectPolicy(policies, shortUrl.Created)
+	expiryPolicy := selectPolicy(policies, shortUrl.Expiry)
+
+	createdBucket := createdPolicy.BucketUnit.Format(shortUrl.Created)
+	createdShard := createdPolicy.ShardFor(shortUrl.Slug)
+	expiryBucket := expiryPolicy.BucketUnit.Format(shortUrl.Expiry)
+	expiryShard := expiryPolicy.ShardFor(shortUrl.Slug)
+
+	var batch *gocql.Batch
 
 	batchMode := helpers.GetEnv("GOCQL_LOGGED_BATCH_MODE")
 	if batchMode == "1" {
-		batch = r.session.Batch(gocql.LoggedBatch)
+		batch = r.session.Batch(gocql.LoggedBatch) // overhead
 	} else {
 		batch = r.session.Batch(gocql.UnloggedBatch)
 	}
 
 	batch = batch.WithContext(ctx)
 
-	batch.Query(r.insertURLMappingCQL(), shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc)
-	batch.Query(r.insertCompanyUrlsCreatedCQL(), shortUrl.CompanyId, bucket, shortUrl.Created, shortUrl.Slug)
-	batch.Query(r.insertCompanyUrlsExpiryCQL(), shortUrl.CompanyId, shortUrl.Expiry, shortUrl.Slug)
+	batch.Query(r.insertURLMappingCQL(),
+		shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc,
+		shortUrl.Created, shortUrl.Expiry, ttl)
+	batch.Query(r.insertCompanyUrlsByCreatedCQL(),
+		shortUrl.CompanyId, createdBucket, createdShard, shortUrl.Created, shortUrl.Slug,
+		shortUrl.Expiry, shortUrl.Channel, shortUrl.IsAdvc, shortUrl.LongUrl, ttl)
+	batch.Query(r.insertCompanyUrlsByExpiryCQL(),
+		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug,
+		shortUrl.Created, shortUrl.Channel, shortUrl.IsAdvc, shortUrl.LongUrl, ttl)
 
 	// Each statement is an INSERT with fixed values, so running the batch again
 	// after a timeout writes the same rows. Mark them idempotent so gocql may retry.
@@ -111,6 +167,8 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 	if err := r.session.ExecuteBatch(batch); err != nil {
 		return models.ShortUrl{}, fmt.Errorf("insert cql error : %w", err)
 	}
+
+	// event publish created
 
 	return shortUrl, nil
 

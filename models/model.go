@@ -41,7 +41,6 @@ type ShortUrl struct {
 	Channel   int       `json:"channel"`
 	LongUrl   string    `json:"long_url" `
 	CompanyId string    `json:"company_id" `
-	Bucket    string    `json:"bucket"`
 	Expiry    time.Time `json:"expiry"`
 	Created   time.Time `json:"created"`
 	IsAdvc    int       `json:"is_advc"`
@@ -55,15 +54,28 @@ type UrlMapping struct {
 	Advanced  int    `json:"advanced" db:"advanced"`
 }
 
+// CompanyUrlCreated is a row of company_urls_by_created.
 type CompanyUrlCreated struct {
-	CompanyId string    `json:"company_id" db:"company_id"`
-	Bucket    string    `json:"bucket" db:"bucket"`
-	Created   time.Time `json:"created" db:"created"`
-	Slug      string    `json:"slug" db:"slug"`
+	CompanyId     string    `json:"company_id" db:"company_id"`
+	CreatedBucket string    `json:"created_bucket" db:"created_bucket"`
+	ShardId       int       `json:"shard_id" db:"shard_id"`
+	CreatedAt     time.Time `json:"created_at" db:"created_at"`
+	Slug          string    `json:"slug" db:"slug"`
+	ExpiryAt      time.Time `json:"expiry_at" db:"expiry_at"`
+	Channel       int       `json:"channel" db:"channel"`
+	Advanced      int       `json:"advanced" db:"advanced"`
+	LongUrl       string    `json:"long_url" db:"long_url"`
 }
 
+// CompanyUrlExpiry is a row of company_urls_by_expiry.
 type CompanyUrlExpiry struct {
-	CompanyId string    `json:"company_id" db:"company_id"`
-	Expiry    time.Time `json:"expiry" db:"expiry"`
-	Slug      string    `json:"slug" db:"slug"`
+	CompanyId    string    `json:"company_id" db:"company_id"`
+	ExpiryBucket string    `json:"expiry_bucket" db:"expiry_bucket"`
+	ShardId      int       `json:"shard_id" db:"shard_id"`
+	ExpiryAt     time.Time `json:"expiry_at" db:"expiry_at"`
+	Slug         string    `json:"slug" db:"slug"`
+	CreatedAt    time.Time `json:"created_at" db:"created_at"`
+	Channel      int       `json:"channel" db:"channel"`
+	Advanced     int       `json:"advanced" db:"advanced"`
+	LongUrl      string    `json:"long_url" db:"long_url"`
 }
