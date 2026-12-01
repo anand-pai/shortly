@@ -27,6 +27,11 @@ sms-percent is the share of total RPS; the rest is RCS/WA; write-percent still s
 Warmup is creates only, until --warmup-slugs are stored.
 company-pool is the number of distinct company_id values. A small pool hot-spots
 company_urls_* partitions; a large pool spreads them. Click lookups only touch url_mappings.
+company_id is company-prefix + a number from company-start (zab1 .. zab100 with
+--company-prefix zab --company-start 1 --company-pool 100).
+company-mix sends fixed shares of creates to named company groups instead of a uniform
+draw, to model a whale next to small tenants. Each group is name:range:share, shares add
+up to 100, and the report and progress lines show write latency and errors per group.
 
 Progress lines go to stderr. The JSON summary goes to stdout.
 
@@ -35,6 +40,7 @@ Examples:
   loadtest --rps 15000 --write-percent 60 --duration 10m --company-pool 100000
   loadtest --rps 50000 --write-percent 80 --duration 10m --company-pool 1000 --workers 2000 --grpc-conns 128 --http-conns 2000
   loadtest --rps 50000 --sms-percent 70 --write-percent 80 --duration 10m --company-pool 1000 --workers 2000 --grpc-conns 128 --http-conns 2000
+  loadtest --rps 50000 --write-percent 80 --duration 10m --company-prefix zab --company-start 1 --company-pool 100 --company-mix whale:1:40,enterprise:2-11:20,small:12-100:40
 
 `)
 		flag.PrintDefaults()
@@ -45,7 +51,10 @@ Examples:
 	flag.IntVar(&cfg.SMSPercent, "sms-percent", cfg.SMSPercent, "percent of total RPS that is SMS (channel 0); the rest is RCS/WA (channel 1). -1 sends every create with --channel")
 	flag.StringVar(&cfg.GRPCAddr, "grpc-addr", cfg.GRPCAddr, "plaintext gRPC host:port of CreateShortUrl")
 	flag.StringVar(&cfg.HTTPBase, "http-base", cfg.HTTPBase, "redirect server base URL, for example http://127.0.0.1:8001")
-	flag.IntVar(&cfg.CompanyPool, "company-pool", cfg.CompanyPool, "distinct company_id values, drawn uniformly")
+	flag.IntVar(&cfg.CompanyPool, "company-pool", cfg.CompanyPool, "distinct company_id values; drawn uniformly unless --company-mix is set")
+	flag.StringVar(&cfg.CompanyPrefix, "company-prefix", cfg.CompanyPrefix, "company_id prefix; ids are prefix+number, for example zab1")
+	flag.IntVar(&cfg.CompanyStart, "company-start", cfg.CompanyStart, "first company number; the pool is start .. start+company-pool-1")
+	flag.StringVar(&cfg.CompanyMix, "company-mix", cfg.CompanyMix, "weighted company groups name:range:share,... shares add up to 100, for example whale:1:40,enterprise:2-11:20,small:12-100:40")
 	flag.IntVar(&cfg.LongURLBytes, "long-url-bytes", cfg.LongURLBytes, "realistic https long URL size in bytes")
 	flag.IntVar(&cfg.WarmupSlugs, "warmup-slugs", cfg.WarmupSlugs, "creates stored before clicks start")
 	flag.DurationVar(&cfg.WarmupTimeout, "warmup-timeout", cfg.WarmupTimeout, "warmup deadline; 0 derives one from rps and warmup-slugs")
@@ -76,6 +85,10 @@ Examples:
 	}
 	fmt.Fprintf(os.Stderr, "loadtest rps=%d write_percent=%d%s duration=%s company_pool=%d distribution=%s grpc=%s http=%s workers=%d grpc_conns=%d http_conns=%d\n",
 		cfg.RPS, cfg.WritePercent, extra, cfg.Duration, cfg.CompanyPool, cfg.ReadDistribution, cfg.GRPCAddr, cfg.HTTPBase, cfg.Workers, cfg.GRPCConns, cfg.HTTPConns)
+	if cfg.CompanyMix != "" {
+		fmt.Fprintf(os.Stderr, "company ids %s%d..%s%d mix=%s\n",
+			cfg.CompanyPrefix, cfg.CompanyStart, cfg.CompanyPrefix, cfg.CompanyStart+cfg.CompanyPool-1, cfg.CompanyMix)
+	}
 	if cfg.RPS/50 > 0 && cfg.Workers < cfg.RPS/50 {
 		fmt.Fprintf(os.Stderr, "warning: %d workers may not hold %d rps once latency exceeds about 20ms; raise --workers and --http-conns\n", cfg.Workers, cfg.RPS)
 	}

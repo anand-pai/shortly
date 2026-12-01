@@ -31,3 +31,6 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Load-test results saved by scripts/loadtest/collect-results.sh
+/loadtest-results/

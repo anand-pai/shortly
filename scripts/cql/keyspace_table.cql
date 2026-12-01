@@ -1,6 +1,6 @@
 -- Txtly schema, per docs/txtly-scylla-partitioning-strategy-poc.md (section 4.3).
 -- Fresh install: run this file once.
--- Existing cluster that already has the old tables: run migrate_001_partitioning.cql instead.
+-- Existing POC cluster with the old company_urls_* tables: run migrate_001_partitioning.cql instead.
 --
 -- The keyspace keeps the POC replication factor of 1. Production must use
 -- 'dc1': 3 (see the doc); change it here before applying to a production cluster.
@@ -39,37 +39,25 @@ CREATE TABLE IF NOT EXISTS txtly.company_partition_policy (
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'};
 
 -- 3. Company listing ordered by created time and date range.
-CREATE TABLE IF NOT EXISTS txtly.company_urls_by_created (
+-- Index only: it holds slug and the sort key. A listing page reads this table
+-- first, then fetches the rows from url_mappings by slug and merges them in the app.
+CREATE TABLE IF NOT EXISTS txtly.company_urls_created (
     company_id     text,
     created_bucket text,       -- '202612' | '20261201' | '2026120113' per policy
     shard_id       smallint,   -- 0 .. write_shards-1
     created_at     timestamp,
     slug           text,
-    expiry_at      timestamp,
-    channel        smallint,
-    advanced       smallint,
-    long_url       text,
     PRIMARY KEY ((company_id, created_bucket, shard_id), created_at, slug)
 ) WITH CLUSTERING ORDER BY (created_at DESC, slug ASC)
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'};
-  -- Scylla Enterprise only; add when available:
-  --   AND compaction = {'class': 'IncrementalCompactionStrategy'}
-  --   AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}
 
--- 4. Company listing ordered by expiry time.
-CREATE TABLE IF NOT EXISTS txtly.company_urls_by_expiry (
+-- 4. Company listing ordered by expiry time. Index only, like the table above.
+CREATE TABLE IF NOT EXISTS txtly.company_urls_expiry (
     company_id     text,
     expiry_bucket  text,       -- '202706' | '20270601' | '2027060113' per policy
     shard_id       smallint,   -- 0 .. write_shards-1
     expiry_at      timestamp,
     slug           text,
-    created_at     timestamp,
-    channel        smallint,
-    advanced       smallint,
-    long_url       text,
     PRIMARY KEY ((company_id, expiry_bucket, shard_id), expiry_at, slug)
 ) WITH CLUSTERING ORDER BY (expiry_at DESC, slug ASC)
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'};
-  -- Scylla Enterprise only; add when available:
-  --   AND compaction = {'class': 'IncrementalCompactionStrategy'}
-  --   AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}

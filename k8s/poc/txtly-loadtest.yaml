@@ -48,8 +48,18 @@ spec:
               value: "60"
             - name: DURATION
               value: 10m
+            # Load-test companies zab1 .. zab100. Scenario files in
+            # scripts/loadtest/scenarios/ override these per run; see copy-loadtest.sh.
+            - name: COMPANY_PREFIX
+              value: "zab"
+            - name: COMPANY_START
+              value: "1"
             - name: COMPANY_POOL
-              value: "500"
+              value: "100"
+            # Empty is a uniform draw over the pool. Example with a whale:
+            # whale:1:40,enterprise:2-11:20,small:12-100:40
+            - name: COMPANY_MIX
+              value: ""
             - name: WORKERS
               value: "512"
             - name: GRPC_CONNS

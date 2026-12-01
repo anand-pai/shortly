@@ -178,7 +178,8 @@ type Runner struct {
 	cfg       Config
 	ring      *Ring    // legacy single pool
 	rings     [2]*Ring // split: 0 SMS, 1 RCS/WA; each has capacity RingSize
-	companies []string
+	companies *companyPicker
+	groups    []CompanyGroup
 	locals    []localStats
 	create    Creator
 	click     Clicker
@@ -206,13 +207,23 @@ func New(cfg Config, create Creator, click Clicker) (*Runner, error) {
 	if create == nil || click == nil {
 		return nil, errors.New("create and click clients are required")
 	}
+	groups, err := ParseCompanyMix(cfg.CompanyMix, cfg.CompanyStart, cfg.CompanyPool)
+	if err != nil {
+		return nil, err
+	}
 	rn := &Runner{
 		cfg:       cfg,
-		companies: companyIDs(cfg.CompanyPool),
+		companies: newCompanyPicker(cfg.CompanyPrefix, cfg.CompanyStart, cfg.CompanyPool, groups),
+		groups:    groups,
 		locals:    make([]localStats, cfg.Workers),
 		create:    create,
 		click:     click,
 		log:       log.New(os.Stderr, "", 0),
+	}
+	if len(groups) > 0 {
+		for i := range rn.locals {
+			rn.locals[i].groups = make([]opStats, len(groups))
+		}
 	}
 	if cfg.SMSPercent < 0 {
 		rn.ring = newRing(cfg.RingSize)
@@ -235,6 +246,7 @@ type point struct {
 	read             opSnap
 	smsCount         uint64
 	rcsCount         uint64
+	groups           []opSnap
 }
 
 // Run drives warmup and then the measured window. The summary is returned
@@ -328,7 +340,7 @@ func (r *Runner) slugRing(channel int32) *Ring {
 }
 
 func (r *Runner) doWrite(id int, job job, rng *rand.Rand, urls *urlGen) {
-	company := r.companies[rng.Intn(len(r.companies))]
+	company, group := r.companies.pick(rng)
 	longURL := urls.next(rng)
 	ctx, cancel := context.WithTimeout(context.Background(), r.cfg.Timeout)
 	start := time.Now()
@@ -341,10 +353,16 @@ func (r *Runner) doWrite(id int, job job, rng *rand.Rand, urls *urlGen) {
 			key = "write:BadSlug"
 		}
 		r.locals[id].record(job.phase, kindWrite, job.channel, job.track, elapsed, key, false, true)
+		if job.phase == phaseMeasure {
+			r.locals[id].recordGroup(group, elapsed, key, false)
+		}
 		return
 	}
 	r.slugRing(job.channel).Push(slug)
 	r.locals[id].record(job.phase, kindWrite, job.channel, job.track, elapsed, "write:OK", true, true)
+	if job.phase == phaseMeasure {
+		r.locals[id].recordGroup(group, elapsed, "write:OK", true)
+	}
 }
 
 func (r *Runner) doRead(id int, job job, rng *rand.Rand, zipf *rand.Zipf) {
@@ -618,6 +636,9 @@ func (r *Runner) snapshot() point {
 		notStarted:       r.notStarted.Load(),
 		warmupNotStarted: r.warmupNotStarted.Load(),
 	}
+	if len(r.groups) > 0 {
+		p.groups = make([]opSnap, len(r.groups))
+	}
 	for i := range r.locals {
 		warm, write, read, smsN, rcsN := r.locals[i].snap()
 		p.warmup.add(warm)
@@ -625,6 +646,7 @@ func (r *Runner) snapshot() point {
 		p.read.add(read)
 		p.smsCount += smsN
 		p.rcsCount += rcsN
+		r.locals[i].groupSnap(p.groups)
 	}
 	return p
 }
@@ -672,13 +694,32 @@ func (r *Runner) printDelta(prev, cur point) {
 			float64(cur.rcsCount-prev.rcsCount)/dt,
 		)
 	}
+	for i, g := range r.groups {
+		if i >= len(cur.groups) || i >= len(prev.groups) {
+			break
+		}
+		lat := subHist(cur.groups[i].lat, prev.groups[i].lat)
+		r.log.Printf("phase=measure group=%s write_rps=%.1f write_p50=%s write_p99=%s write_err=%d",
+			g.Name,
+			float64(cur.groups[i].count-prev.groups[i].count)/dt,
+			fmtMS(lat.quantile(0.50)),
+			fmtMS(lat.quantile(0.99)),
+			cur.groups[i].errs-prev.groups[i].errs,
+		)
+	}
 }
 
 func (r *Runner) summary() Summary {
 	var warmup, write, read opStats
 	var smsWrite, smsRead, rcsWrite, rcsRead opStats
+	groupWrite := make([]opStats, len(r.groups))
 	for i := range r.locals {
 		r.locals[i].mu.Lock()
+		for gi := range groupWrite {
+			if gi < len(r.locals[i].groups) {
+				groupWrite[gi].add(r.locals[i].groups[gi])
+			}
+		}
 		warmup.add(r.locals[i].warmup)
 		write.add(r.locals[i].write)
 		read.add(r.locals[i].read)
@@ -695,7 +736,22 @@ func (r *Runner) summary() Summary {
 	for k, v := range read.statuses {
 		statuses[k] = v
 	}
+	groupReports := make([]GroupReport, 0, len(r.groups))
+	for gi, g := range r.groups {
+		groupReports = append(groupReports, GroupReport{
+			Name:         g.Name,
+			Companies:    g.IDs(r.cfg.CompanyPrefix),
+			CompanyCount: g.Size(),
+			SharePercent: g.Share,
+			Write:        latencyOf(groupWrite[gi], r.window),
+			Statuses:     groupWrite[gi].statuses,
+		})
+	}
 	return Summary{
+		CompanyPrefix:    r.cfg.CompanyPrefix,
+		CompanyStart:     r.cfg.CompanyStart,
+		CompanyMix:       r.cfg.CompanyMix,
+		CompanyGroups:    groupReports,
 		GRPCAddr:         r.cfg.GRPCAddr,
 		HTTPBase:         r.cfg.HTTPBase,
 		TargetRPS:        r.cfg.RPS,

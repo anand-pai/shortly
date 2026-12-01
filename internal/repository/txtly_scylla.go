@@ -12,8 +12,8 @@ import (
 )
 
 const defaultUrlMappingTable = "url_mappings"
-const defaultCompanyUrlsByCreatedTable = "company_urls_by_created"
-const defaultCompanyUrlsByExpiryTable = "company_urls_by_expiry"
+const defaultCompanyUrlsCreatedTable = "company_urls_created"
+const defaultCompanyUrlsExpiryTable = "company_urls_expiry"
 
 // Scylla rejects a TTL above 20 years.
 const maxTTLSeconds = 630720000
@@ -51,38 +51,30 @@ func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 	`, defaultUrlMappingTable)
 }
 
-func (r *ScyllaTxtlyRepository) insertCompanyUrlsByCreatedCQL() string {
+func (r *ScyllaTxtlyRepository) insertCompanyUrlsCreatedCQL() string {
 	return fmt.Sprintf(`
 		INSERT INTO %s (
 			company_id,
 			created_bucket,
 			shard_id,
 			created_at,
-			slug,
-			expiry_at,
-			channel,
-			advanced,
-			long_url
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			slug
+		) VALUES (?, ?, ?, ?, ?)
 		USING TTL ?
-	`, defaultCompanyUrlsByCreatedTable)
+	`, defaultCompanyUrlsCreatedTable)
 }
 
-func (r *ScyllaTxtlyRepository) insertCompanyUrlsByExpiryCQL() string {
+func (r *ScyllaTxtlyRepository) insertCompanyUrlsExpiryCQL() string {
 	return fmt.Sprintf(`
 		INSERT INTO %s (
 			company_id,
 			expiry_bucket,
 			shard_id,
 			expiry_at,
-			slug,
-			created_at,
-			channel,
-			advanced,
-			long_url
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			slug
+		) VALUES (?, ?, ?, ?, ?)
 		USING TTL ?
-	`, defaultCompanyUrlsByExpiryTable)
+	`, defaultCompanyUrlsExpiryTable)
 }
 
 func (r *ScyllaTxtlyRepository) getBySlug() string {
@@ -151,12 +143,10 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 	batch.Query(r.insertURLMappingCQL(),
 		shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc,
 		shortUrl.Created, shortUrl.Expiry, ttl)
-	batch.Query(r.insertCompanyUrlsByCreatedCQL(),
-		shortUrl.CompanyId, createdBucket, createdShard, shortUrl.Created, shortUrl.Slug,
-		shortUrl.Expiry, shortUrl.Channel, shortUrl.IsAdvc, shortUrl.LongUrl, ttl)
-	batch.Query(r.insertCompanyUrlsByExpiryCQL(),
-		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug,
-		shortUrl.Created, shortUrl.Channel, shortUrl.IsAdvc, shortUrl.LongUrl, ttl)
+	batch.Query(r.insertCompanyUrlsCreatedCQL(),
+		shortUrl.CompanyId, createdBucket, createdShard, shortUrl.Created, shortUrl.Slug, ttl)
+	batch.Query(r.insertCompanyUrlsExpiryCQL(),
+		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug, ttl)
 
 	// Each statement is an INSERT with fixed values, so running the batch again
 	// after a timeout writes the same rows. Mark them idempotent so gocql may retry.

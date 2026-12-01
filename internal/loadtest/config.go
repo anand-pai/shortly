@@ -33,6 +33,9 @@ type Config struct {
 	GRPCAddr         string
 	HTTPBase         string
 	CompanyPool      int
+	CompanyPrefix    string // company_id is CompanyPrefix + number
+	CompanyStart     int    // first company number in the pool
+	CompanyMix       string // optional weighted groups, see ParseCompanyMix
 	LongURLBytes     int
 	WarmupSlugs      int
 	WarmupTimeout    time.Duration
@@ -58,6 +61,8 @@ func DefaultConfig() Config {
 		GRPCAddr:         "127.0.0.1:8080",
 		HTTPBase:         "http://127.0.0.1:8001",
 		CompanyPool:      1000,
+		CompanyPrefix:    "z",
+		CompanyStart:     0,
 		LongURLBytes:     160,
 		WarmupSlugs:      20000,
 		Workers:          512,
@@ -127,6 +132,15 @@ func (c Config) Validate() error {
 	}
 	if c.CompanyPool < 1 || c.CompanyPool > maxCompanyPool {
 		return fmt.Errorf("company-pool must be between 1 and %d", maxCompanyPool)
+	}
+	if !companyPrefixPattern.MatchString(c.CompanyPrefix) {
+		return fmt.Errorf("company-prefix must be lowercase letters and digits starting with z, got %q", c.CompanyPrefix)
+	}
+	if c.CompanyStart < 0 {
+		return errors.New("company-start must be >= 0")
+	}
+	if _, err := ParseCompanyMix(c.CompanyMix, c.CompanyStart, c.CompanyPool); err != nil {
+		return err
 	}
 	minURL := minLongURLBytes()
 	if c.LongURLBytes < minURL || c.LongURLBytes > maxLongURLBytes {

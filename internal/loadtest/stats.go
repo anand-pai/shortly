@@ -219,6 +219,33 @@ type localStats struct {
 	read    opStats
 	chWrite [2]opStats
 	chRead  [2]opStats
+	groups  []opStats // measured creates per company group; empty without a mix
+}
+
+// recordGroup counts one measured create against its company group.
+func (s *localStats) recordGroup(group int, d time.Duration, key string, success bool) {
+	if group < 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if group < len(s.groups) {
+		s.groups[group].record(d, key, success, true)
+	}
+}
+
+// groupSnap adds this worker's group counters into dst.
+func (s *localStats) groupSnap(dst []opSnap) {
+	if len(dst) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range dst {
+		if i < len(s.groups) {
+			dst[i].add(s.groups[i].snap())
+		}
+	}
 }
 
 func (s *localStats) record(ph phase, k kind, channel int32, track bool, d time.Duration, key string, success, timed bool) {
@@ -270,6 +297,16 @@ type ChannelReport struct {
 	Read  Latency `json:"read"`
 }
 
+// GroupReport is the measured creates for one company group of --company-mix.
+type GroupReport struct {
+	Name         string            `json:"name"`
+	Companies    string            `json:"companies"`
+	CompanyCount int               `json:"company_count"`
+	SharePercent int               `json:"share_percent"`
+	Write        Latency           `json:"write"`
+	Statuses     map[string]uint64 `json:"statuses"`
+}
+
 // Summary is the measured window, written as JSON on stdout.
 type Summary struct {
 	GRPCAddr         string            `json:"grpc_addr"`
@@ -278,6 +315,10 @@ type Summary struct {
 	WritePercent     int               `json:"write_percent"`
 	SMSPercent       int               `json:"sms_percent"`
 	CompanyPool      int               `json:"company_pool"`
+	CompanyPrefix    string            `json:"company_prefix"`
+	CompanyStart     int               `json:"company_start"`
+	CompanyMix       string            `json:"company_mix"`
+	CompanyGroups    []GroupReport     `json:"company_groups,omitempty"`
 	LongURLBytes     int               `json:"long_url_bytes"`
 	ReadDistribution string            `json:"read_distribution"`
 	Seed             int64             `json:"seed"`
@@ -316,6 +357,13 @@ func (s Summary) WriteReport(w io.Writer) {
 		fmt.Fprintln(w, "rcs_wa")
 		writeLatencyLine(w, "write", s.RCSWA.Write)
 		writeLatencyLine(w, "read ", s.RCSWA.Read)
+	}
+	if len(s.CompanyGroups) > 0 {
+		fmt.Fprintf(w, "company_mix %s\n", s.CompanyMix)
+		for _, g := range s.CompanyGroups {
+			fmt.Fprintf(w, "group %s (%s, %d companies, %d%% of creates)\n", g.Name, g.Companies, g.CompanyCount, g.SharePercent)
+			writeLatencyLine(w, "write", g.Write)
+		}
 	}
 	fmt.Fprintln(w, "p50/p95/p99 are histogram bucket upper bounds; mean and max are exact")
 }

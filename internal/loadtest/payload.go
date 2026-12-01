@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"path"
 	"regexp"
-	"strconv"
 )
 
 const urlAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -44,11 +43,7 @@ func minLongURLBytes() int {
 }
 
 func companyIDs(n int) []string {
-	ids := make([]string, n)
-	for i := range ids {
-		ids[i] = "z" + strconv.Itoa(i)
-	}
-	return ids
+	return companyIDRange("z", 0, n)
 }
 
 type urlGen struct {
