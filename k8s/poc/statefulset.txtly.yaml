@@ -4,7 +4,7 @@ metadata:
   name: txtly-app
 spec:
   serviceName: "txtly-headless"
-  replicas: 20
+  replicas: 15
   podManagementPolicy: Parallel
   selector:
     matchLabels:

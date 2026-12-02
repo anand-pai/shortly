@@ -1,26 +1,3 @@
-#!/bin/sh
-# Run one load-test scenario against the zab1 .. zab100 companies.
-#
-# Usage: scripts/loadtest/run-scenario.sh list
-#        scripts/loadtest/run-scenario.sh <scenario> [options]
-#
-# <scenario> is a file in scripts/loadtest/scenarios/ given by full name, number or
-# prefix (03, 03-mixed-tiered), or a path to any .env file.
-#
-# Options
-#   --binary PATH   loadtest binary to copy into the pods (default ./loadtest)
-#   --skip-policy   do not change txtly.company_partition_policy
-#   --restart-app   after a policy change, restart the txtly-app StatefulSet instead of waiting
-#   --no-wait       after a policy change, start the load straight away (the app may still
-#                   use the old tier for up to 5 minutes)
-#
-# Steps
-#   1. install the scenario's POLICY_PROFILE rows (seed-company-policy.sh)
-#   2. if rows changed, make txtly-app pick them up: it caches a company's policy for
-#      5 minutes, so wait that long or restart the pods
-#   3. copy the binary into every loadtest pod and start it (copy-loadtest.sh)
-#
-# After the run: scripts/loadtest/collect-results.sh
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)

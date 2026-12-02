@@ -44,9 +44,8 @@ func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 			channel,
 			company_id,
 			advanced,
-			created_at,
-			expiry_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?)
+			callback
+		) VALUES (?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultUrlMappingTable)
 }
@@ -142,7 +141,7 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	batch.Query(r.insertURLMappingCQL(),
 		shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc,
-		shortUrl.Created, shortUrl.Expiry, ttl)
+		shortUrl.Callback, ttl)
 	batch.Query(r.insertCompanyUrlsCreatedCQL(),
 		shortUrl.CompanyId, createdBucket, createdShard, shortUrl.Created, shortUrl.Slug, ttl)
 	batch.Query(r.insertCompanyUrlsExpiryCQL(),

@@ -1,11 +1,3 @@
-#!/bin/sh
-# Save every loadtest pod's log before the pods are deleted or restarted.
-#
-# Usage: scripts/loadtest/collect-results.sh [output-dir]
-#
-# Writes <output-dir>/<scenario>-<time>/<pod>.log and <pod>.scenario (default output-dir
-# is ./loadtest-results), then prints each pod's per-group summary lines.
-# Each log holds the progress lines, the final report and the JSON summary.
 set -eu
 
 ns=scylla
@@ -35,3 +27,5 @@ for f in "$dir"/*.log; do
   # The final report: totals, then one block per company group.
   sed -n '/^target /,/^p50\/p95\/p99/p' "$f"
 done
+
+kubectl delete deployment txtly-loadtest

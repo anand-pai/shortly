@@ -41,6 +41,7 @@ type ShortUrl struct {
 	Channel   int       `json:"channel"`
 	LongUrl   string    `json:"long_url" `
 	CompanyId string    `json:"company_id" `
+	Callback  string    `json:"callback"`
 	Expiry    time.Time `json:"expiry"`
 	Created   time.Time `json:"created"`
 	IsAdvc    int       `json:"is_advc"`
