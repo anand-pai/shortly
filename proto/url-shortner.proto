@@ -16,7 +16,6 @@ message CreateUrlRequest {
     int32 is_advc = 5;
     string company_id = 6;
     string title = 7;
-    string domain= 8;
 }
 
 message CreateUrlResponse {
