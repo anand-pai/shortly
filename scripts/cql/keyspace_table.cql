@@ -2,23 +2,29 @@
 -- Fresh install: run this file once.
 --
 -- Existing cluster whose url_mappings still has created_at / expiry_at, in this order:
---   1. ALTER TABLE txtly.url_mappings ADD callback text;       -- before deploying: the new version writes it
+--   1. ALTER TABLE txtly.url_mappings ADD title text;          -- before deploying: the new version writes these
+--      ALTER TABLE txtly.url_mappings ADD domain text;
+--      ALTER TABLE txtly.url_mappings ADD callback text;       -- (skip any column that already exists)
 --   2. deploy the new application version
 --   3. ALTER TABLE txtly.url_mappings DROP created_at;         -- after no old pod is left: the old
 --      ALTER TABLE txtly.url_mappings DROP expiry_at;          -- version still writes these columns
 --
 -- The keyspace keeps the POC replication factor of 1. Production must use
 -- 'dc1': 3 (see the doc); change it here before applying to a production cluster.
-CREATE KEYSPACE IF NOT EXISTS txtly WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 1};
+CREATE KEYSPACE IF NOT EXISTS txtly WITH replication = {'class': 'NetworkTopologyStrategy'};
 
 -- 1. Redirect hot path: one-row partitions keyed by slug, O(1) lookup.
 -- Rows are written with a per-row TTL equal to the time until the link expires.
 -- created_at / expiry_at are not stored here: the listing tables hold them as sort keys,
 -- and a row's creation and expiry times can be read back with WRITETIME() and TTL().
+
+
 CREATE TABLE IF NOT EXISTS txtly.url_mappings (
     slug       text,
     long_url   text,
     company_id text,
+    title      text,
+    domain     text,
     channel    smallint,   -- 0 = SMS (8-char slug), 1 = RCS/WA (11-char slug)
     advanced   smallint,
     callback   text,

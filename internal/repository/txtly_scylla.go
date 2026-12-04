@@ -44,8 +44,10 @@ func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 			channel,
 			company_id,
 			advanced,
+			title,
+			domain,
 			callback
-		) VALUES (?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultUrlMappingTable)
 }
@@ -104,9 +106,9 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	now := time.Now().UTC()
 
-	if shortUrl.Created.IsZero() {
-		shortUrl.Created = now
-	}
+	// created is the write time. It is not stored on url_mappings; it is the
+	// sort key of company_urls_created.
+	created := now
 
 	if shortUrl.Expiry.IsZero() {
 		shortUrl.Expiry = now.AddDate(0, 6, 0)
@@ -120,10 +122,10 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 	// Each listing table resolves the company's policy epoch at the timestamp it
 	// is keyed by, so a tier change never moves rows that are already written.
 	policies := r.policies.Policies(ctx, shortUrl.CompanyId)
-	createdPolicy := selectPolicy(policies, shortUrl.Created)
+	createdPolicy := selectPolicy(policies, created)
 	expiryPolicy := selectPolicy(policies, shortUrl.Expiry)
 
-	createdBucket := createdPolicy.BucketUnit.Format(shortUrl.Created)
+	createdBucket := createdPolicy.BucketUnit.Format(created)
 	createdShard := createdPolicy.ShardFor(shortUrl.Slug)
 	expiryBucket := expiryPolicy.BucketUnit.Format(shortUrl.Expiry)
 	expiryShard := expiryPolicy.ShardFor(shortUrl.Slug)
@@ -141,9 +143,9 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	batch.Query(r.insertURLMappingCQL(),
 		shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc,
-		shortUrl.Callback, ttl)
+		shortUrl.Title, shortUrl.Domain, shortUrl.Callback, ttl)
 	batch.Query(r.insertCompanyUrlsCreatedCQL(),
-		shortUrl.CompanyId, createdBucket, createdShard, shortUrl.Created, shortUrl.Slug, ttl)
+		shortUrl.CompanyId, createdBucket, createdShard, created, shortUrl.Slug, ttl)
 	batch.Query(r.insertCompanyUrlsExpiryCQL(),
 		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug, ttl)
 

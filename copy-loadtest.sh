@@ -9,6 +9,9 @@
 # k8s/poc/txtly-loadtest.yaml. TOTAL_RPS is the cluster-wide target; it is divided by the
 # number of running pods to set each pod's RPS. POLICY_PROFILE is only used by
 # scripts/loadtest/run-scenario.sh and is not sent to the pods.
+#
+# TOTAL_RPS_OVERRIDE and DURATION_OVERRIDE in the environment replace the scenario's
+# TOTAL_RPS and DURATION, so every scenario can be run at a lower rate or for less time.
 set -eu
 
 ns=scylla
@@ -63,6 +66,14 @@ if [ -n "$scenario" ]; then
       *) overrides="$overrides $key=$value" ;;
     esac
   done <"$scenario"
+  if [ -n "${TOTAL_RPS_OVERRIDE:-}" ]; then
+    echo "scenario $scenario_name: TOTAL_RPS ${total_rps:-unset} overridden to $TOTAL_RPS_OVERRIDE"
+    total_rps=$TOTAL_RPS_OVERRIDE
+  fi
+  if [ -n "${DURATION_OVERRIDE:-}" ]; then
+    echo "scenario $scenario_name: DURATION overridden to $DURATION_OVERRIDE"
+    overrides="$overrides DURATION=$DURATION_OVERRIDE"
+  fi
   if [ -n "$total_rps" ]; then
     case "$total_rps" in
       '' | *[!0-9]*)

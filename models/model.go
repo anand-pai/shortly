@@ -42,8 +42,9 @@ type ShortUrl struct {
 	LongUrl   string    `json:"long_url" `
 	CompanyId string    `json:"company_id" `
 	Callback  string    `json:"callback"`
+	Title     string    `json:"title"`
+	Domain    string    `json:"domain"`
 	Expiry    time.Time `json:"expiry"`
-	Created   time.Time `json:"created"`
 	IsAdvc    int       `json:"is_advc"`
 }
 
@@ -51,6 +52,8 @@ type UrlMapping struct {
 	Slug      string `json:"slug" db:"slug"`
 	Channel   int    `json:"channel" db:"channel"`
 	LongUrl   string `json:"long_url" db:"long_url"`
+	Domain    string `json:"domain" db:"domain"`
+	Title     string `json:"title" db:"title"`
 	CompanyId string `json:"company_id" db:"company_id"`
 	Advanced  int    `json:"advanced" db:"advanced"`
 }

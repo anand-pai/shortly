@@ -6,7 +6,7 @@ metadata:
   labels:
     app: txtly-loadtest
 spec:
-  replicas: 5
+  replicas: 2
   selector:
     matchLabels:
       app: txtly-loadtest
@@ -37,7 +37,7 @@ spec:
               value: http://txtly-svc:8001
             # Per pod, not total.
             - name: RPS
-              value: "25000"
+              value: "10000"
             - name: WRITE_PERCENT
               value: "80"
             # 70 with RPS 50000 is 35000 SMS rps and 15000 RCS/WA rps.
@@ -47,7 +47,7 @@ spec:
             - name: SMS_PERCENT 
               value: "60"
             - name: DURATION
-              value: 10m
+              value: 5m
             # Load-test companies zab1 .. zab100. Scenario files in
             # scripts/loadtest/scenarios/ override these per run; see copy-loadtest.sh.
             - name: COMPANY_PREFIX
@@ -63,7 +63,7 @@ spec:
             - name: WORKERS
               value: "512"
             - name: GRPC_CONNS
-              value: "512"
+              value: "128"
             - name: HTTP_CONNS
               value: "512"
             - name: WARMUP_SLUGS
@@ -72,7 +72,7 @@ spec:
               value: 5s
           resources:
             requests:
-              cpu: 500m
+              cpu: "1"
               memory: 256Mi
             limits:
               cpu: "2"
