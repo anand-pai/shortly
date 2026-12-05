@@ -7,12 +7,11 @@
 package gen
 
 import (
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -31,6 +30,7 @@ type CreateUrlRequest struct {
 	IsAdvc        int32                  `protobuf:"varint,5,opt,name=is_advc,json=isAdvc,proto3" json:"is_advc,omitempty"`
 	CompanyId     string                 `protobuf:"bytes,6,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	Title         string                 `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"`
+	Callback      string                 `protobuf:"bytes,8,opt,name=callback,proto3" json:"callback,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -114,6 +114,13 @@ func (x *CreateUrlRequest) GetTitle() string {
 	return ""
 }
 
+func (x *CreateUrlRequest) GetCallback() string {
+	if x != nil {
+		return x.Callback
+	}
+	return ""
+}
+
 type CreateUrlResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ShortUrl      string                 `protobuf:"bytes,1,opt,name=short_url,json=shortUrl,proto3" json:"short_url,omitempty"`
@@ -162,7 +169,7 @@ var File_proto_url_shortner_proto protoreflect.FileDescriptor
 
 const file_proto_url_shortner_proto_rawDesc = "" +
 	"\n" +
-	"\x18proto/url-shortner.proto\x12\x05proto\"\xc1\x01\n" +
+	"\x18proto/url-shortner.proto\x12\x05proto\"\xdd\x01\n" +
 	"\x10CreateUrlRequest\x12\x19\n" +
 	"\blong_url\x18\x01 \x01(\tR\alongUrl\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12\x16\n" +
@@ -171,7 +178,8 @@ const file_proto_url_shortner_proto_rawDesc = "" +
 	"\ais_advc\x18\x05 \x01(\x05R\x06isAdvc\x12\x1d\n" +
 	"\n" +
 	"company_id\x18\x06 \x01(\tR\tcompanyId\x12\x14\n" +
-	"\x05title\x18\a \x01(\tR\x05title\"0\n" +
+	"\x05title\x18\a \x01(\tR\x05title\x12\x1a\n" +
+	"\bcallback\x18\b \x01(\tR\bcallback\"0\n" +
 	"\x11CreateUrlResponse\x12\x1b\n" +
 	"\tshort_url\x18\x01 \x01(\tR\bshortUrl2Y\n" +
 	"\x12UrlShortnerService\x12C\n" +

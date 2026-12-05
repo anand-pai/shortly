@@ -62,6 +62,8 @@ func (s *UrlShortnerService) CreateShortUrl(ctx context.Context, req *gen.Create
 		IsAdvc:    int(req.IsAdvc),
 		CompanyId: req.CompanyId,
 		Domain:    req.Domain,
+		Title:     req.Title,
+		Callback:  req.Callback,
 	}
 
 	if req.Channel != generator.ChannelSMS && req.Channel != generator.ChannelRCSWA {
