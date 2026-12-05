@@ -146,7 +146,7 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	urlType := 0
 	if shortUrl.Channel != 0 && shortUrl.Channel != 1 {
-		urlType = 1
+		urlType = shortUrl.Channel
 	}
 
 	batch.Query(r.insertURLMappingCQL(),
