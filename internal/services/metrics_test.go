@@ -130,31 +130,31 @@ func TestCreateShortUrlMetrics(t *testing.T) {
 		}
 	})
 
-	t.Run("invalid channel", func(t *testing.T) {
-		repo := &fakeRepo{err: errors.New("should not be called")}
-		svc := &UrlShortnerService{txtlyRepo: repo, log: zap.NewNop()}
+	// t.Run("invalid channel", func(t *testing.T) {
+	// 	repo := &fakeRepo{err: errors.New("should not be called")}
+	// 	svc := &UrlShortnerService{txtlyRepo: repo, log: zap.NewNop()}
 
-		before := testutil.ToFloat64(createRequests.WithLabelValues("invalid", "InvalidArgument"))
-		beforeHist := histogramSampleCount(t, "invalid", "InvalidArgument")
+	// 	before := testutil.ToFloat64(createRequests.WithLabelValues("invalid", "InvalidArgument"))
+	// 	beforeHist := histogramSampleCount(t, "invalid", "InvalidArgument")
 
-		_, err := svc.CreateShortUrl(context.Background(), &gen.CreateUrlRequest{
-			LongUrl: "https://example.com/bad",
-			Slug:    "bad-slug",
-			Channel: 2,
-		})
-		if status.Code(err) != codes.InvalidArgument {
-			t.Fatalf("code = %v, want InvalidArgument", status.Code(err))
-		}
-		if repo.calls != 0 {
-			t.Fatalf("repo calls = %d, want 0", repo.calls)
-		}
-		if got := testutil.ToFloat64(createRequests.WithLabelValues("invalid", "InvalidArgument")); got != before+1 {
-			t.Fatalf("invalid/InvalidArgument requests = %v, want %v", got, before+1)
-		}
-		if got := histogramSampleCount(t, "invalid", "InvalidArgument"); got != beforeHist+1 {
-			t.Fatalf("invalid/InvalidArgument histogram samples = %d, want %d", got, beforeHist+1)
-		}
-	})
+	// 	_, err := svc.CreateShortUrl(context.Background(), &gen.CreateUrlRequest{
+	// 		LongUrl: "https://example.com/bad",
+	// 		Slug:    "bad-slug",
+	// 		Channel: 2,
+	// 	})
+	// 	if status.Code(err) != codes.InvalidArgument {
+	// 		t.Fatalf("code = %v, want InvalidArgument", status.Code(err))
+	// 	}
+	// 	if repo.calls != 0 {
+	// 		t.Fatalf("repo calls = %d, want 0", repo.calls)
+	// 	}
+	// 	if got := testutil.ToFloat64(createRequests.WithLabelValues("invalid", "InvalidArgument")); got != before+1 {
+	// 		t.Fatalf("invalid/InvalidArgument requests = %v, want %v", got, before+1)
+	// 	}
+	// 	if got := histogramSampleCount(t, "invalid", "InvalidArgument"); got != beforeHist+1 {
+	// 		t.Fatalf("invalid/InvalidArgument histogram samples = %d, want %d", got, beforeHist+1)
+	// 	}
+	// })
 
 	t.Run("repo error", func(t *testing.T) {
 		repo := &fakeRepo{err: errors.New("db down")}

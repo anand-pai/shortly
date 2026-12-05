@@ -23,7 +23,6 @@ message CreateUrlRequest {
     string company_id = 6;
     string title = 7;
     string callback = 8;
-    string url_type = 9;
 }
 
 message CreateUrlResponse {

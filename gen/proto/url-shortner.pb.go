@@ -166,7 +166,6 @@ func (x *CreateUrlResponse) GetShortUrl() string {
 	return ""
 }
 
-// TimeRange is a closed interval [from, to]. Both bounds are required.
 type TimeRange struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	From          *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
@@ -222,12 +221,9 @@ func (x *TimeRange) GetTo() *timestamppb.Timestamp {
 type ListCompanyUrlsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
-	// Only URLs created inside this range. Optional if expiry is set.
-	Created *TimeRange `protobuf:"bytes,2,opt,name=created,proto3" json:"created,omitempty"`
-	// Only URLs that expire inside this range. Optional if created is set.
-	Expiry *TimeRange `protobuf:"bytes,3,opt,name=expiry,proto3" json:"expiry,omitempty"`
-	// Page size, default 50, max 100.
-	PageSize int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Created   *TimeRange             `protobuf:"bytes,2,opt,name=created,proto3" json:"created,omitempty"`
+	Expiry    *TimeRange             `protobuf:"bytes,3,opt,name=expiry,proto3" json:"expiry,omitempty"`
+	PageSize  int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// next_page_token from the previous response; empty for the first page.
 	// The filters must stay the same across pages.
 	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
@@ -417,10 +413,9 @@ func (x *CompanyShortUrl) GetExpiryAt() *timestamppb.Timestamp {
 }
 
 type ListCompanyUrlsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Urls  []*CompanyShortUrl     `protobuf:"bytes,1,rep,name=urls,proto3" json:"urls,omitempty"`
-	// Empty when there are no more pages.
-	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Urls          []*CompanyShortUrl     `protobuf:"bytes,1,rep,name=urls,proto3" json:"urls,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
