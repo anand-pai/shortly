@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math/rand"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -259,7 +260,39 @@ func fakeConfig(dist string) Config {
 	cfg.ReportInterval = 250 * time.Millisecond
 	cfg.Timeout = 2 * time.Second
 	cfg.Seed = 11
+	cfg.OtherChannelPercent = 0
 	return cfg
+}
+
+func TestWireChannelMix(t *testing.T) {
+	rng := rand.New(rand.NewSource(1))
+	for i := 0; i < 50; i++ {
+		if got := wireChannel(0, 0, rng); got != 0 {
+			t.Fatalf("percent 0 returned %d", got)
+		}
+	}
+	seen := map[int32]int{}
+	for i := 0; i < 400; i++ {
+		got := wireChannel(1, 100, rng)
+		seen[got]++
+		if got == 0 || got == 1 {
+			t.Fatalf("percent 100 returned channel %d", got)
+		}
+	}
+	for _, ch := range otherChannels {
+		if seen[ch] == 0 {
+			t.Fatalf("channel %d was never chosen: %v", ch, seen)
+		}
+	}
+	kept := 0
+	for i := 0; i < 2000; i++ {
+		if wireChannel(0, 25, rng) == 0 {
+			kept++
+		}
+	}
+	if kept < 1300 || kept > 1700 {
+		t.Fatalf("25%% kept %d of 2000 on channel 0", kept)
+	}
 }
 
 func runCfg(t *testing.T, cfg Config, create Creator, click Clicker) Summary {

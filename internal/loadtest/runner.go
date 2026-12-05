@@ -339,12 +339,31 @@ func (r *Runner) slugRing(channel int32) *Ring {
 	return r.rings[ringIndexFor(channel)]
 }
 
+// otherChannels are stored on the row. Channel 0 and 1 stay url_type 0;
+// any other channel is stored as url_type 1.
+var otherChannels = []int32{2, 3, 4, 5}
+
+// wireChannel keeps the planned SMS or RCS/WA channel for most creates, and
+// replaces otherChannelPercent of them with a value from otherChannels.
+func wireChannel(planned int32, otherChannelPercent int, rng *rand.Rand) int32 {
+	if otherChannelPercent <= 0 || len(otherChannels) == 0 {
+		return planned
+	}
+	if otherChannelPercent > 100 {
+		otherChannelPercent = 100
+	}
+	if rng.Intn(100) >= otherChannelPercent {
+		return planned
+	}
+	return otherChannels[rng.Intn(len(otherChannels))]
+}
+
 func (r *Runner) doWrite(id int, job job, rng *rand.Rand, urls *urlGen) {
 	company, group := r.companies.pick(rng)
 	longURL := urls.next(rng)
 	ctx, cancel := context.WithTimeout(context.Background(), r.cfg.Timeout)
 	start := time.Now()
-	slug, err := r.create.Create(ctx, longURL, company, job.channel)
+	slug, err := r.create.Create(ctx, longURL, company, wireChannel(job.channel, r.cfg.OtherChannelPercent, rng))
 	elapsed := time.Since(start)
 	cancel()
 	if err != nil {

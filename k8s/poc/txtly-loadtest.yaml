@@ -46,6 +46,10 @@ spec:
             # 6k SMS , 4k RCS/WA
             - name: SMS_PERCENT 
               value: "60"
+            # Share of creates sent with a channel other than 0 or 1.
+            # Those rows are stored with url_type 1; channel 0 and 1 stay url_type 0.
+            - name: OTHER_CHANNEL_PERCENT
+              value: "25"
             - name: DURATION
               value: 5m
             # Load-test companies zab1 .. zab100. Scenario files in

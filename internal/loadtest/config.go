@@ -49,32 +49,37 @@ type Config struct {
 	ReportInterval   time.Duration
 	Channel          int
 	IsAdvc           int
+	// OtherChannelPercent is the share of creates sent with a channel other than
+	// 0 (SMS) or 1 (RCS/WA). The app stores url_type 1 for those rows and
+	// url_type 0 for channel 0 and 1. 0 sends only the planned channel.
+	OtherChannelPercent int
 }
 
 // DefaultConfig matches a 15k run at 80% writes against a local server.
 func DefaultConfig() Config {
 	return Config{
-		RPS:              15000,
-		Duration:         10 * time.Minute,
-		WritePercent:     80,
-		SMSPercent:       -1,
-		GRPCAddr:         "127.0.0.1:8080",
-		HTTPBase:         "http://127.0.0.1:8001",
-		CompanyPool:      1000,
-		CompanyPrefix:    "z",
-		CompanyStart:     0,
-		LongURLBytes:     160,
-		WarmupSlugs:      20000,
-		Workers:          512,
-		GRPCConns:        64,
-		HTTPConns:        512,
-		RingSize:         100000,
-		Seed:             1,
-		ReadDistribution: "uniform",
-		Timeout:          3 * time.Second,
-		ReportInterval:   5 * time.Second,
-		Channel:          1,
-		IsAdvc:           0,
+		RPS:                 15000,
+		Duration:            10 * time.Minute,
+		WritePercent:        80,
+		SMSPercent:          -1,
+		GRPCAddr:            "127.0.0.1:8080",
+		HTTPBase:            "http://127.0.0.1:8001",
+		CompanyPool:         1000,
+		CompanyPrefix:       "z",
+		CompanyStart:        0,
+		LongURLBytes:        160,
+		WarmupSlugs:         20000,
+		Workers:             512,
+		GRPCConns:           64,
+		HTTPConns:           512,
+		RingSize:            100000,
+		Seed:                1,
+		ReadDistribution:    "uniform",
+		Timeout:             3 * time.Second,
+		ReportInterval:      5 * time.Second,
+		Channel:             1,
+		IsAdvc:              0,
+		OtherChannelPercent: 25,
 	}
 }
 
@@ -174,6 +179,9 @@ func (c Config) Validate() error {
 	}
 	if c.Channel < 0 || c.Channel > 32767 || c.IsAdvc < 0 || c.IsAdvc > 32767 {
 		return errors.New("channel and is-advc must be between 0 and 32767")
+	}
+	if c.OtherChannelPercent < 0 || c.OtherChannelPercent > 100 {
+		return errors.New("other-channel-percent must be between 0 and 100")
 	}
 	return nil
 }

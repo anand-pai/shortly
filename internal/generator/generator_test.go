@@ -135,7 +135,7 @@ func TestGenerateSlugResumesEachChannel(t *testing.T) {
 	}
 }
 
-func TestGenerateSlugRejectsUnknownChannel(t *testing.T) {
+func TestGenerateSlugReusesRCSCounterForOtherChannels(t *testing.T) {
 	t.Setenv("REGION_ID", "0")
 	t.Setenv("POD_NAME", "")
 
@@ -145,19 +145,36 @@ func TestGenerateSlugRejectsUnknownChannel(t *testing.T) {
 	}
 	t.Cleanup(gen.Close)
 
-	if _, err = gen.GenerateSlug(2); !errors.Is(err, ErrInvalidChannel) {
-		t.Fatalf("err = %v, want ErrInvalidChannel", err)
+	other, err := gen.GenerateSlug(2)
+	if err != nil {
+		t.Fatal(err)
 	}
+	rcsLayout := channelLayouts[ChannelRCSWA]
+	wantOther, err := ToBase62(mixBits(1, rcsLayout.totalBits), rcsLayout.totalBits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other != wantOther {
+		t.Fatalf("channel 2 slug %s, want first RCS slug %s", other, wantOther)
+	}
+	if len(other) != rcsLayout.slugLen {
+		t.Fatalf("channel 2 slug len %d, want %d", len(other), rcsLayout.slugLen)
+	}
+
 	sms, err := gen.GenerateSlug(ChannelSMS)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := ToBase62(mixBits(1, channelLayouts[ChannelSMS].totalBits), channelLayouts[ChannelSMS].totalBits)
+	wantSMS, err := ToBase62(mixBits(1, channelLayouts[ChannelSMS].totalBits), channelLayouts[ChannelSMS].totalBits)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sms != want {
-		t.Fatal("rejected channel advanced the SMS counter")
+	if sms != wantSMS {
+		t.Fatal("other channel advanced the SMS counter")
+	}
+
+	if _, err = gen.GenerateSlug(-1); !errors.Is(err, ErrInvalidChannel) {
+		t.Fatalf("err = %v, want ErrInvalidChannel", err)
 	}
 }
 

@@ -60,8 +60,8 @@ func (r *ScyllaTxtlyRepository) insertCompanyUrlsCreatedCQL() string {
 			created_bucket,
 			shard_id,
 			created_at,
-			slug
-			url_type,
+			slug,
+			url_type
 		) VALUES (?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultCompanyUrlsCreatedTable)
@@ -75,7 +75,7 @@ func (r *ScyllaTxtlyRepository) insertCompanyUrlsExpiryCQL() string {
 			shard_id,
 			expiry_at,
 			slug,
-			url_type,
+			url_type
 		) VALUES (?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultCompanyUrlsExpiryTable)

@@ -110,6 +110,10 @@ mix_arg=
 if [ -n "${COMPANY_MIX:-}" ]; then
   mix_arg="--company-mix $COMPANY_MIX"
 fi
+other_arg=
+if [ -n "${OTHER_CHANNEL_PERCENT:-}" ]; then
+  other_arg="--other-channel-percent $OTHER_CHANNEL_PERCENT"
+fi
 seed=$(printf "%s" "$POD_NAME" | cksum | cut -d" " -f1)
 echo "${SCENARIO:-none} rps=$RPS write=$WRITE_PERCENT sms=${SMS_PERCENT:-} duration=$DURATION company=${COMPANY_PREFIX:-z}${COMPANY_START:-0}+${COMPANY_POOL} mix=${COMPANY_MIX:-uniform}" > /tmp/loadtest.scenario
 nohup /code/loadtest \
@@ -118,6 +122,7 @@ nohup /code/loadtest \
   --rps "$RPS" \
   --write-percent "$WRITE_PERCENT" \
   $sms_arg \
+  $other_arg \
   --duration "$DURATION" \
   --company-pool "$COMPANY_POOL" \
   --company-prefix "${COMPANY_PREFIX:-z}" \

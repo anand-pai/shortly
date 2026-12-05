@@ -66,8 +66,9 @@ Examples:
 	flag.StringVar(&cfg.ReadDistribution, "read-distribution", cfg.ReadDistribution, "uniform or zipf over the slug ring")
 	flag.DurationVar(&cfg.Timeout, "timeout", cfg.Timeout, "per-request deadline")
 	flag.DurationVar(&cfg.ReportInterval, "report-interval", cfg.ReportInterval, "progress line interval")
-	flag.IntVar(&cfg.Channel, "channel", cfg.Channel, "create request channel")
+	flag.IntVar(&cfg.Channel, "channel", cfg.Channel, "create request channel when sms-percent is -1")
 	flag.IntVar(&cfg.IsAdvc, "is-advc", cfg.IsAdvc, "create request is_advc")
+	flag.IntVar(&cfg.OtherChannelPercent, "other-channel-percent", cfg.OtherChannelPercent, "percent of creates sent with a channel other than 0 or 1 (url_type 1); 0 keeps SMS and RCS/WA only")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		fmt.Fprintf(os.Stderr, "unexpected args: %s\n", strings.Join(flag.Args(), " "))
@@ -83,8 +84,8 @@ Examples:
 	if cfg.SMSPercent >= 0 {
 		extra = fmt.Sprintf(" sms_percent=%d", cfg.SMSPercent)
 	}
-	fmt.Fprintf(os.Stderr, "loadtest rps=%d write_percent=%d%s duration=%s company_pool=%d distribution=%s grpc=%s http=%s workers=%d grpc_conns=%d http_conns=%d\n",
-		cfg.RPS, cfg.WritePercent, extra, cfg.Duration, cfg.CompanyPool, cfg.ReadDistribution, cfg.GRPCAddr, cfg.HTTPBase, cfg.Workers, cfg.GRPCConns, cfg.HTTPConns)
+	fmt.Fprintf(os.Stderr, "loadtest rps=%d write_percent=%d%s other_channel_percent=%d duration=%s company_pool=%d distribution=%s grpc=%s http=%s workers=%d grpc_conns=%d http_conns=%d\n",
+		cfg.RPS, cfg.WritePercent, extra, cfg.OtherChannelPercent, cfg.Duration, cfg.CompanyPool, cfg.ReadDistribution, cfg.GRPCAddr, cfg.HTTPBase, cfg.Workers, cfg.GRPCConns, cfg.HTTPConns)
 	if cfg.CompanyMix != "" {
 		fmt.Fprintf(os.Stderr, "company ids %s%d..%s%d mix=%s\n",
 			cfg.CompanyPrefix, cfg.CompanyStart, cfg.CompanyPrefix, cfg.CompanyStart+cfg.CompanyPool-1, cfg.CompanyMix)

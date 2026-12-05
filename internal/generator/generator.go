@@ -23,7 +23,7 @@ const (
 	rcsWaCounterBits = 52
 )
 
-var ErrInvalidChannel = errors.New("channel must be 0 (SMS) or 1 (RCS/WA)")
+var ErrInvalidChannel = errors.New("channel must be >= 0")
 
 type idLayout struct {
 	seqBits   uint
@@ -92,20 +92,27 @@ func NewSlugGenerator(ctx context.Context, store StateStore) (*SlugGenerator, er
 	return gen, nil
 }
 
-// GenerateSlug increments only the counter for channel and encodes that counter's own bit width.
-// Channel 0 is SMS (48-bit id, 8-character slug). Channel 1 is RCS/WA (64-bit id, 11-character slug).
+// GenerateSlug increments one counter and encodes that counter's bit width.
+// Channel 0 is SMS (48-bit id, 8-character slug). Channel 1 is RCS/WA (64-bit id,
+// 11-character slug). Any other non-negative channel reuses the RCS/WA counter,
+// so the slug stays unique, and the caller stores the original channel. The app
+// maps that stored channel to url_type: 0 for channel 0 and 1, and 1 otherwise.
 func (g *SlugGenerator) GenerateSlug(channel int) (string, error) {
-	if channel < ChannelSMS || channel > ChannelRCSWA {
+	if channel < ChannelSMS {
 		return "", fmt.Errorf("%w: %d", ErrInvalidChannel, channel)
 	}
+	layoutChannel := channel
+	if channel > ChannelRCSWA {
+		layoutChannel = ChannelRCSWA
+	}
 
-	seq, err := g.counters[channel].Next()
+	seq, err := g.counters[layoutChannel].Next()
 	if err != nil {
 		return "", err
 	}
 
-	layout := channelLayouts[channel]
-	raw := g.prefixes[channel] | seq
+	layout := channelLayouts[layoutChannel]
+	raw := g.prefixes[layoutChannel] | seq
 	return ToBase62(mixBits(raw, layout.totalBits), layout.totalBits)
 }
 
