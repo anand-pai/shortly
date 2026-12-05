@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	gen "shortly/gen/proto"
+	"shortly/internal/repository"
 	"shortly/models"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -13,6 +15,7 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type fakeRepo struct {
@@ -26,6 +29,10 @@ func (f *fakeRepo) CreateShortURL(ctx context.Context, s models.ShortUrl) (model
 		return models.ShortUrl{}, f.err
 	}
 	return s, nil
+}
+
+func (f *fakeRepo) ListCompanyURLs(context.Context, models.CompanyUrlFilter) (models.CompanyUrlPage, error) {
+	return models.CompanyUrlPage{}, f.err
 }
 
 func (f *fakeRepo) GetShortURL(context.Context, string) (models.UrlMapping, error) {
@@ -232,4 +239,44 @@ func createHistogram(t *testing.T, channel, code string) (uint64, []float64, boo
 		}
 	}
 	return 0, nil, false
+}
+
+func TestListCompanyShortUrlsValidation(t *testing.T) {
+	svc := &UrlShortnerService{txtlyRepo: &fakeRepo{}, log: zap.NewNop()}
+	ts := timestamppb.New(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
+
+	_, err := svc.ListCompanyShortUrls(context.Background(), &gen.ListCompanyUrlsRequest{
+		CompanyId: "c1",
+		Created:   &gen.TimeRange{From: ts},
+	})
+	if status.Code(err) != codes.InvalidArgument {
+		t.Errorf("range without to: code = %v, want InvalidArgument", status.Code(err))
+	}
+
+	resp, err := svc.ListCompanyShortUrls(context.Background(), &gen.ListCompanyUrlsRequest{
+		CompanyId: "c1",
+		Expiry:    &gen.TimeRange{From: ts, To: ts},
+	})
+	if err != nil || len(resp.Urls) != 0 {
+		t.Errorf("valid request = %v, %v; want empty ok", resp, err)
+	}
+}
+
+func TestListCompanyShortUrlsMapsErrors(t *testing.T) {
+	ts := timestamppb.New(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
+	req := &gen.ListCompanyUrlsRequest{CompanyId: "c1", Created: &gen.TimeRange{From: ts, To: ts}}
+
+	for _, tt := range []struct {
+		err  error
+		want codes.Code
+	}{
+		{repository.ErrRangeTooWide, codes.InvalidArgument},
+		{context.DeadlineExceeded, codes.Unavailable},
+		{errors.New("boom"), codes.Internal},
+	} {
+		svc := &UrlShortnerService{txtlyRepo: &fakeRepo{err: tt.err}, log: zap.NewNop()}
+		if _, err := svc.ListCompanyShortUrls(context.Background(), req); status.Code(err) != tt.want {
+			t.Errorf("%v: code = %v, want %v", tt.err, status.Code(err), tt.want)
+		}
+	}
 }

@@ -46,8 +46,9 @@ func (r *ScyllaTxtlyRepository) insertURLMappingCQL() string {
 			advanced,
 			title,
 			domain,
-			callback
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			callback,
+			type
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultUrlMappingTable)
 }
@@ -60,7 +61,8 @@ func (r *ScyllaTxtlyRepository) insertCompanyUrlsCreatedCQL() string {
 			shard_id,
 			created_at,
 			slug
-		) VALUES (?, ?, ?, ?, ?)
+			url_type,
+		) VALUES (?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultCompanyUrlsCreatedTable)
 }
@@ -72,8 +74,9 @@ func (r *ScyllaTxtlyRepository) insertCompanyUrlsExpiryCQL() string {
 			expiry_bucket,
 			shard_id,
 			expiry_at,
-			slug
-		) VALUES (?, ?, ?, ?, ?)
+			slug,
+			url_type,
+		) VALUES (?, ?, ?, ?, ?, ?)
 		USING TTL ?
 	`, defaultCompanyUrlsExpiryTable)
 }
@@ -141,13 +144,18 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	batch = batch.WithContext(ctx)
 
+	urlType := 0
+	if shortUrl.Channel != 0 && shortUrl.Channel != 1 {
+		urlType = 1
+	}
+
 	batch.Query(r.insertURLMappingCQL(),
 		shortUrl.Slug, shortUrl.LongUrl, shortUrl.Channel, shortUrl.CompanyId, shortUrl.IsAdvc,
-		shortUrl.Title, shortUrl.Domain, shortUrl.Callback, ttl)
+		shortUrl.Title, shortUrl.Domain, shortUrl.Callback, urlType, ttl)
 	batch.Query(r.insertCompanyUrlsCreatedCQL(),
-		shortUrl.CompanyId, createdBucket, createdShard, created, shortUrl.Slug, ttl)
+		shortUrl.CompanyId, createdBucket, createdShard, created, shortUrl.Slug, urlType, ttl)
 	batch.Query(r.insertCompanyUrlsExpiryCQL(),
-		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug, ttl)
+		shortUrl.CompanyId, expiryBucket, expiryShard, shortUrl.Expiry, shortUrl.Slug, urlType, ttl)
 
 	// Each statement is an INSERT with fixed values, so running the batch again
 	// after a timeout writes the same rows. Mark them idempotent so gocql may retry.

@@ -1,16 +1,6 @@
--- Txtly schema, per docs/txtly-scylla-partitioning-strategy-poc.md (section 5.1).
--- Fresh install: run this file once.
---
--- Existing cluster whose url_mappings still has created_at / expiry_at, in this order:
---   1. ALTER TABLE txtly.url_mappings ADD title text;          -- before deploying: the new version writes these
---      ALTER TABLE txtly.url_mappings ADD domain text;
---      ALTER TABLE txtly.url_mappings ADD callback text;       -- (skip any column that already exists)
---   2. deploy the new application version
---   3. ALTER TABLE txtly.url_mappings DROP created_at;         -- after no old pod is left: the old
---      ALTER TABLE txtly.url_mappings DROP expiry_at;          -- version still writes these columns
---
+
 -- The keyspace keeps the POC replication factor of 1. Production must use
--- 'dc1': 3 (see the doc); change it here before applying to a production cluster.
+-- 'dc1': 3
 CREATE KEYSPACE IF NOT EXISTS txtly WITH replication = {'class': 'NetworkTopologyStrategy'};
 
 -- 1. Redirect hot path: one-row partitions keyed by slug, O(1) lookup.
@@ -28,6 +18,7 @@ CREATE TABLE IF NOT EXISTS txtly.url_mappings (
     channel    smallint,   -- 0 = SMS (8-char slug), 1 = RCS/WA (11-char slug)
     advanced   smallint,
     callback   text,
+    type       smallint,
     PRIMARY KEY (slug)
 ) WITH default_time_to_live = 0
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}
@@ -59,8 +50,9 @@ CREATE TABLE IF NOT EXISTS txtly.company_urls_created (
     shard_id       smallint,   -- 0 .. write_shards-1
     created_at     timestamp,
     slug           text,
-    PRIMARY KEY ((company_id, created_bucket, shard_id), created_at, slug)
-) WITH CLUSTERING ORDER BY (created_at DESC, slug ASC)
+    url_type       smallint,
+    PRIMARY KEY ((company_id, created_bucket, shard_id),url_type, created_at, slug)
+) WITH CLUSTERING ORDER BY (url_type ASC, created_at DESC, slug ASC)
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'};
 
 -- 4. Company listing ordered by expiry time. Index only, like the table above.
@@ -70,6 +62,7 @@ CREATE TABLE IF NOT EXISTS txtly.company_urls_expiry (
     shard_id       smallint,   -- 0 .. write_shards-1
     expiry_at      timestamp,
     slug           text,
-    PRIMARY KEY ((company_id, expiry_bucket, shard_id), expiry_at, slug)
-) WITH CLUSTERING ORDER BY (expiry_at DESC, slug ASC)
+    url_type        smallint,
+    PRIMARY KEY ((company_id, expiry_bucket, shard_id),url_type, expiry_at, slug)
+) WITH CLUSTERING ORDER BY (url_type ASC, expiry_at DESC, slug ASC)
   AND caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'};

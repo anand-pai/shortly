@@ -34,3 +34,5 @@ go.work.sum
 
 # Load-test results saved by scripts/loadtest/collect-results.sh
 /loadtest-results/
+*.log
+*.scenario

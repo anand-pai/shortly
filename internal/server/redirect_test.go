@@ -21,6 +21,10 @@ type fakeTxtlyRepo struct {
 	calls    int
 }
 
+func (f *fakeTxtlyRepo) ListCompanyURLs(context.Context, models.CompanyUrlFilter) (models.CompanyUrlPage, error) {
+	return models.CompanyUrlPage{}, f.err
+}
+
 func (f *fakeTxtlyRepo) GetShortURL(context.Context, string) (models.UrlMapping, error) {
 	f.calls++
 	return f.mapping, f.err

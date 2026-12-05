@@ -77,3 +77,41 @@ type CompanyUrlExpiry struct {
 	ExpiryAt     time.Time `json:"expiry_at" db:"expiry_at"`
 	Slug         string    `json:"slug" db:"slug"`
 }
+
+// CompanyUrlFilter selects the short URLs of one company to list. Created and
+// Expiry are closed intervals; at least one must be set, and when both are set a
+// URL must match both.
+type CompanyUrlFilter struct {
+	CompanyId string
+	Created   *TimeRange
+	Expiry    *TimeRange
+	PageSize  int
+	PageToken string
+}
+
+// TimeRange is the closed interval [From, To].
+type TimeRange struct {
+	From time.Time
+	To   time.Time
+}
+
+// CompanyUrl is one listed short URL. CreatedAt and ExpiryAt are exact for the
+// filter the listing is ordered by and derived from the row's write time and TTL
+// (accurate to about a second) for the other.
+type CompanyUrl struct {
+	Slug      string
+	Channel   int
+	LongUrl   string
+	CompanyId string
+	Title     string
+	Domain    string
+	Callback  string
+	Advanced  int
+	CreatedAt time.Time
+	ExpiryAt  time.Time
+}
+
+type CompanyUrlPage struct {
+	Urls          []CompanyUrl
+	NextPageToken string
+}

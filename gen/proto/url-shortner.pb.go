@@ -9,6 +9,7 @@ package gen
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -165,11 +166,314 @@ func (x *CreateUrlResponse) GetShortUrl() string {
 	return ""
 }
 
+// TimeRange is a closed interval [from, to]. Both bounds are required.
+type TimeRange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimeRange) Reset() {
+	*x = TimeRange{}
+	mi := &file_proto_url_shortner_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimeRange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimeRange) ProtoMessage() {}
+
+func (x *TimeRange) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_url_shortner_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimeRange.ProtoReflect.Descriptor instead.
+func (*TimeRange) Descriptor() ([]byte, []int) {
+	return file_proto_url_shortner_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TimeRange) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *TimeRange) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type ListCompanyUrlsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	// Only URLs created inside this range. Optional if expiry is set.
+	Created *TimeRange `protobuf:"bytes,2,opt,name=created,proto3" json:"created,omitempty"`
+	// Only URLs that expire inside this range. Optional if created is set.
+	Expiry *TimeRange `protobuf:"bytes,3,opt,name=expiry,proto3" json:"expiry,omitempty"`
+	// Page size, default 50, max 100.
+	PageSize int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// next_page_token from the previous response; empty for the first page.
+	// The filters must stay the same across pages.
+	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCompanyUrlsRequest) Reset() {
+	*x = ListCompanyUrlsRequest{}
+	mi := &file_proto_url_shortner_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCompanyUrlsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCompanyUrlsRequest) ProtoMessage() {}
+
+func (x *ListCompanyUrlsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_url_shortner_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCompanyUrlsRequest.ProtoReflect.Descriptor instead.
+func (*ListCompanyUrlsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_url_shortner_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListCompanyUrlsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListCompanyUrlsRequest) GetCreated() *TimeRange {
+	if x != nil {
+		return x.Created
+	}
+	return nil
+}
+
+func (x *ListCompanyUrlsRequest) GetExpiry() *TimeRange {
+	if x != nil {
+		return x.Expiry
+	}
+	return nil
+}
+
+func (x *ListCompanyUrlsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListCompanyUrlsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type CompanyShortUrl struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	ShortUrl      string                 `protobuf:"bytes,2,opt,name=short_url,json=shortUrl,proto3" json:"short_url,omitempty"`
+	LongUrl       string                 `protobuf:"bytes,3,opt,name=long_url,json=longUrl,proto3" json:"long_url,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	Domain        string                 `protobuf:"bytes,5,opt,name=domain,proto3" json:"domain,omitempty"`
+	Channel       int32                  `protobuf:"varint,6,opt,name=channel,proto3" json:"channel,omitempty"`
+	IsAdvc        int32                  `protobuf:"varint,7,opt,name=is_advc,json=isAdvc,proto3" json:"is_advc,omitempty"`
+	Callback      string                 `protobuf:"bytes,8,opt,name=callback,proto3" json:"callback,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExpiryAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=expiry_at,json=expiryAt,proto3" json:"expiry_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompanyShortUrl) Reset() {
+	*x = CompanyShortUrl{}
+	mi := &file_proto_url_shortner_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompanyShortUrl) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompanyShortUrl) ProtoMessage() {}
+
+func (x *CompanyShortUrl) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_url_shortner_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompanyShortUrl.ProtoReflect.Descriptor instead.
+func (*CompanyShortUrl) Descriptor() ([]byte, []int) {
+	return file_proto_url_shortner_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CompanyShortUrl) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetShortUrl() string {
+	if x != nil {
+		return x.ShortUrl
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetLongUrl() string {
+	if x != nil {
+		return x.LongUrl
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetChannel() int32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+func (x *CompanyShortUrl) GetIsAdvc() int32 {
+	if x != nil {
+		return x.IsAdvc
+	}
+	return 0
+}
+
+func (x *CompanyShortUrl) GetCallback() string {
+	if x != nil {
+		return x.Callback
+	}
+	return ""
+}
+
+func (x *CompanyShortUrl) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *CompanyShortUrl) GetExpiryAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiryAt
+	}
+	return nil
+}
+
+type ListCompanyUrlsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Urls  []*CompanyShortUrl     `protobuf:"bytes,1,rep,name=urls,proto3" json:"urls,omitempty"`
+	// Empty when there are no more pages.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCompanyUrlsResponse) Reset() {
+	*x = ListCompanyUrlsResponse{}
+	mi := &file_proto_url_shortner_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCompanyUrlsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCompanyUrlsResponse) ProtoMessage() {}
+
+func (x *ListCompanyUrlsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_url_shortner_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCompanyUrlsResponse.ProtoReflect.Descriptor instead.
+func (*ListCompanyUrlsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_url_shortner_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListCompanyUrlsResponse) GetUrls() []*CompanyShortUrl {
+	if x != nil {
+		return x.Urls
+	}
+	return nil
+}
+
+func (x *ListCompanyUrlsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_proto_url_shortner_proto protoreflect.FileDescriptor
 
 const file_proto_url_shortner_proto_rawDesc = "" +
 	"\n" +
-	"\x18proto/url-shortner.proto\x12\x05proto\"\xdd\x01\n" +
+	"\x18proto/url-shortner.proto\x12\x05proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdd\x01\n" +
 	"\x10CreateUrlRequest\x12\x19\n" +
 	"\blong_url\x18\x01 \x01(\tR\alongUrl\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12\x16\n" +
@@ -181,9 +485,37 @@ const file_proto_url_shortner_proto_rawDesc = "" +
 	"\x05title\x18\a \x01(\tR\x05title\x12\x1a\n" +
 	"\bcallback\x18\b \x01(\tR\bcallback\"0\n" +
 	"\x11CreateUrlResponse\x12\x1b\n" +
-	"\tshort_url\x18\x01 \x01(\tR\bshortUrl2Y\n" +
+	"\tshort_url\x18\x01 \x01(\tR\bshortUrl\"g\n" +
+	"\tTimeRange\x12.\n" +
+	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xc9\x01\n" +
+	"\x16ListCompanyUrlsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12*\n" +
+	"\acreated\x18\x02 \x01(\v2\x10.proto.TimeRangeR\acreated\x12(\n" +
+	"\x06expiry\x18\x03 \x01(\v2\x10.proto.TimeRangeR\x06expiry\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken\"\xce\x02\n" +
+	"\x0fCompanyShortUrl\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x1b\n" +
+	"\tshort_url\x18\x02 \x01(\tR\bshortUrl\x12\x19\n" +
+	"\blong_url\x18\x03 \x01(\tR\alongUrl\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x16\n" +
+	"\x06domain\x18\x05 \x01(\tR\x06domain\x12\x18\n" +
+	"\achannel\x18\x06 \x01(\x05R\achannel\x12\x17\n" +
+	"\ais_advc\x18\a \x01(\x05R\x06isAdvc\x12\x1a\n" +
+	"\bcallback\x18\b \x01(\tR\bcallback\x129\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x127\n" +
+	"\texpiry_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\bexpiryAt\"m\n" +
+	"\x17ListCompanyUrlsResponse\x12*\n" +
+	"\x04urls\x18\x01 \x03(\v2\x16.proto.CompanyShortUrlR\x04urls\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xb0\x01\n" +
 	"\x12UrlShortnerService\x12C\n" +
-	"\x0eCreateShortUrl\x12\x17.proto.CreateUrlRequest\x1a\x18.proto.CreateUrlResponseB\rZ\vshortly/genb\x06proto3"
+	"\x0eCreateShortUrl\x12\x17.proto.CreateUrlRequest\x1a\x18.proto.CreateUrlResponse\x12U\n" +
+	"\x14ListCompanyShortUrls\x12\x1d.proto.ListCompanyUrlsRequest\x1a\x1e.proto.ListCompanyUrlsResponseB\rZ\vshortly/genb\x06proto3"
 
 var (
 	file_proto_url_shortner_proto_rawDescOnce sync.Once
@@ -197,19 +529,33 @@ func file_proto_url_shortner_proto_rawDescGZIP() []byte {
 	return file_proto_url_shortner_proto_rawDescData
 }
 
-var file_proto_url_shortner_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_url_shortner_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_proto_url_shortner_proto_goTypes = []any{
-	(*CreateUrlRequest)(nil),  // 0: proto.CreateUrlRequest
-	(*CreateUrlResponse)(nil), // 1: proto.CreateUrlResponse
+	(*CreateUrlRequest)(nil),        // 0: proto.CreateUrlRequest
+	(*CreateUrlResponse)(nil),       // 1: proto.CreateUrlResponse
+	(*TimeRange)(nil),               // 2: proto.TimeRange
+	(*ListCompanyUrlsRequest)(nil),  // 3: proto.ListCompanyUrlsRequest
+	(*CompanyShortUrl)(nil),         // 4: proto.CompanyShortUrl
+	(*ListCompanyUrlsResponse)(nil), // 5: proto.ListCompanyUrlsResponse
+	(*timestamppb.Timestamp)(nil),   // 6: google.protobuf.Timestamp
 }
 var file_proto_url_shortner_proto_depIdxs = []int32{
-	0, // 0: proto.UrlShortnerService.CreateShortUrl:input_type -> proto.CreateUrlRequest
-	1, // 1: proto.UrlShortnerService.CreateShortUrl:output_type -> proto.CreateUrlResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	6, // 0: proto.TimeRange.from:type_name -> google.protobuf.Timestamp
+	6, // 1: proto.TimeRange.to:type_name -> google.protobuf.Timestamp
+	2, // 2: proto.ListCompanyUrlsRequest.created:type_name -> proto.TimeRange
+	2, // 3: proto.ListCompanyUrlsRequest.expiry:type_name -> proto.TimeRange
+	6, // 4: proto.CompanyShortUrl.created_at:type_name -> google.protobuf.Timestamp
+	6, // 5: proto.CompanyShortUrl.expiry_at:type_name -> google.protobuf.Timestamp
+	4, // 6: proto.ListCompanyUrlsResponse.urls:type_name -> proto.CompanyShortUrl
+	0, // 7: proto.UrlShortnerService.CreateShortUrl:input_type -> proto.CreateUrlRequest
+	3, // 8: proto.UrlShortnerService.ListCompanyShortUrls:input_type -> proto.ListCompanyUrlsRequest
+	1, // 9: proto.UrlShortnerService.CreateShortUrl:output_type -> proto.CreateUrlResponse
+	5, // 10: proto.UrlShortnerService.ListCompanyShortUrls:output_type -> proto.ListCompanyUrlsResponse
+	9, // [9:11] is the sub-list for method output_type
+	7, // [7:9] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_proto_url_shortner_proto_init() }
@@ -223,7 +569,7 @@ func file_proto_url_shortner_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_url_shortner_proto_rawDesc), len(file_proto_url_shortner_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

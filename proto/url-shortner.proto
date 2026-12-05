@@ -2,10 +2,16 @@ syntax = "proto3";
 
 package proto;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "shortly/gen";
 
 service UrlShortnerService {
     rpc CreateShortUrl(CreateUrlRequest) returns (CreateUrlResponse);
+
+    // ListCompanyShortUrls lists the short URLs of one company whose created
+    // time and/or expiry time falls inside the given ranges, newest first.
+    rpc ListCompanyShortUrls(ListCompanyUrlsRequest) returns (ListCompanyUrlsResponse);
 }
 
 message CreateUrlRequest {
@@ -17,8 +23,43 @@ message CreateUrlRequest {
     string company_id = 6;
     string title = 7;
     string callback = 8;
+    string url_type = 9;
 }
 
 message CreateUrlResponse {
     string short_url = 1;
+}
+
+message TimeRange {
+    google.protobuf.Timestamp from = 1;
+    google.protobuf.Timestamp to = 2;
+}
+
+message ListCompanyUrlsRequest {
+    string company_id = 1;
+    TimeRange created = 2;
+    TimeRange expiry = 3;
+    int32 page_size = 4;
+
+    // next_page_token from the previous response; empty for the first page.
+    // The filters must stay the same across pages.
+    string page_token = 5;
+}
+
+message CompanyShortUrl {
+    string slug = 1;
+    string short_url = 2;
+    string long_url = 3;
+    string title = 4;
+    string domain = 5;
+    int32 channel = 6;
+    int32 is_advc = 7;
+    string callback = 8;
+    google.protobuf.Timestamp created_at = 9;
+    google.protobuf.Timestamp expiry_at = 10;
+}
+
+message ListCompanyUrlsResponse {
+    repeated CompanyShortUrl urls = 1;
+    string next_page_token = 2;
 }

@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UrlShortnerService_CreateShortUrl_FullMethodName = "/proto.UrlShortnerService/CreateShortUrl"
+	UrlShortnerService_CreateShortUrl_FullMethodName       = "/proto.UrlShortnerService/CreateShortUrl"
+	UrlShortnerService_ListCompanyShortUrls_FullMethodName = "/proto.UrlShortnerService/ListCompanyShortUrls"
 )
 
 // UrlShortnerServiceClient is the client API for UrlShortnerService service.
@@ -27,6 +28,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UrlShortnerServiceClient interface {
 	CreateShortUrl(ctx context.Context, in *CreateUrlRequest, opts ...grpc.CallOption) (*CreateUrlResponse, error)
+	// ListCompanyShortUrls lists the short URLs of one company whose created
+	// time and/or expiry time falls inside the given ranges, newest first.
+	ListCompanyShortUrls(ctx context.Context, in *ListCompanyUrlsRequest, opts ...grpc.CallOption) (*ListCompanyUrlsResponse, error)
 }
 
 type urlShortnerServiceClient struct {
@@ -47,11 +51,24 @@ func (c *urlShortnerServiceClient) CreateShortUrl(ctx context.Context, in *Creat
 	return out, nil
 }
 
+func (c *urlShortnerServiceClient) ListCompanyShortUrls(ctx context.Context, in *ListCompanyUrlsRequest, opts ...grpc.CallOption) (*ListCompanyUrlsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCompanyUrlsResponse)
+	err := c.cc.Invoke(ctx, UrlShortnerService_ListCompanyShortUrls_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UrlShortnerServiceServer is the server API for UrlShortnerService service.
 // All implementations must embed UnimplementedUrlShortnerServiceServer
 // for forward compatibility.
 type UrlShortnerServiceServer interface {
 	CreateShortUrl(context.Context, *CreateUrlRequest) (*CreateUrlResponse, error)
+	// ListCompanyShortUrls lists the short URLs of one company whose created
+	// time and/or expiry time falls inside the given ranges, newest first.
+	ListCompanyShortUrls(context.Context, *ListCompanyUrlsRequest) (*ListCompanyUrlsResponse, error)
 	mustEmbedUnimplementedUrlShortnerServiceServer()
 }
 
@@ -64,6 +81,9 @@ type UnimplementedUrlShortnerServiceServer struct{}
 
 func (UnimplementedUrlShortnerServiceServer) CreateShortUrl(context.Context, *CreateUrlRequest) (*CreateUrlResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateShortUrl not implemented")
+}
+func (UnimplementedUrlShortnerServiceServer) ListCompanyShortUrls(context.Context, *ListCompanyUrlsRequest) (*ListCompanyUrlsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCompanyShortUrls not implemented")
 }
 func (UnimplementedUrlShortnerServiceServer) mustEmbedUnimplementedUrlShortnerServiceServer() {}
 func (UnimplementedUrlShortnerServiceServer) testEmbeddedByValue()                            {}
@@ -104,6 +124,24 @@ func _UrlShortnerService_CreateShortUrl_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UrlShortnerService_ListCompanyShortUrls_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCompanyUrlsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UrlShortnerServiceServer).ListCompanyShortUrls(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UrlShortnerService_ListCompanyShortUrls_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UrlShortnerServiceServer).ListCompanyShortUrls(ctx, req.(*ListCompanyUrlsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UrlShortnerService_ServiceDesc is the grpc.ServiceDesc for UrlShortnerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +152,10 @@ var UrlShortnerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateShortUrl",
 			Handler:    _UrlShortnerService_CreateShortUrl_Handler,
+		},
+		{
+			MethodName: "ListCompanyShortUrls",
+			Handler:    _UrlShortnerService_ListCompanyShortUrls_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
