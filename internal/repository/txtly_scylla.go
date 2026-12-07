@@ -144,9 +144,11 @@ func (r *ScyllaTxtlyRepository) CreateShortURL(ctx context.Context, shortUrl mod
 
 	batch = batch.WithContext(ctx)
 
+	// url_type 0 for SMS and RCS/WA, 1 for every other channel. The listing
+	// reader walks exactly the values in listURLTypes.
 	urlType := 0
 	if shortUrl.Channel != 0 && shortUrl.Channel != 1 {
-		urlType = shortUrl.Channel
+		urlType = 1
 	}
 
 	batch.Query(r.insertURLMappingCQL(),

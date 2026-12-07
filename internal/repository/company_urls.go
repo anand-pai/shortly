@@ -36,8 +36,14 @@ var (
 	ErrRangeTooWide  = fmt.Errorf("%w: time range spans too many partitions, narrow the range", ErrInvalidFilter)
 )
 
+// listURLTypes are the url_type values stored in the listing tables. url_type is
+// the first clustering column, so a time range can only be read inside one
+// url_type. Every type is read separately and the results are merged in the app.
+// Add a value here whenever the writer starts storing a new url_type.
+var listURLTypes = []int16{0, 1}
+
 // listIndex describes one of the two listing tables. Both have the same shape:
-// ((company_id, <bucket>, shard_id), <time>, slug).
+// ((company_id, <bucket>, shard_id), url_type, <time>, slug).
 type listIndex struct {
 	kind      string
 	table     string
@@ -53,7 +59,7 @@ var (
 func (i listIndex) rangeCQL() string {
 	return fmt.Sprintf(`
 		SELECT %[1]s, slug FROM %[2]s
-		WHERE company_id = ? AND %[3]s = ? AND shard_id = ? AND %[1]s >= ? AND %[1]s < ?
+		WHERE company_id = ? AND %[3]s = ? AND shard_id = ? AND url_type = ? AND %[1]s >= ? AND %[1]s < ?
 		LIMIT ?
 	`, i.timeCol, i.table, i.bucketCol)
 }
@@ -62,7 +68,7 @@ func (i listIndex) rangeCQL() string {
 func (i listIndex) tieCQL() string {
 	return fmt.Sprintf(`
 		SELECT %[1]s, slug FROM %[2]s
-		WHERE company_id = ? AND %[3]s = ? AND shard_id = ? AND %[1]s = ? AND slug > ?
+		WHERE company_id = ? AND %[3]s = ? AND shard_id = ? AND url_type = ? AND %[1]s = ? AND slug > ?
 		LIMIT ?
 	`, i.timeCol, i.table, i.bucketCol)
 }
@@ -187,16 +193,16 @@ func (r *ScyllaTxtlyRepository) scanEntries(ctx context.Context, cql string, arg
 	return out, nil
 }
 
-// readShard returns up to limit entries of one partition inside g that sort
-// after cur, in listing order.
-func (r *ScyllaTxtlyRepository) readShard(ctx context.Context, idx listIndex, companyID string, g bucketGroup, shard int, cur *listCursor, limit int) ([]indexEntry, error) {
+// readShard returns up to limit entries of one partition and url_type inside g
+// that sort after cur, in listing order.
+func (r *ScyllaTxtlyRepository) readShard(ctx context.Context, idx listIndex, companyID string, g bucketGroup, shard int, urlType int16, cur *listCursor, limit int) ([]indexEntry, error) {
 	var out []indexEntry
 	hiExcl := g.hi.Add(time.Millisecond)
 
 	if cur != nil && !cur.time().After(g.hi) {
 		// The cursor falls inside this group: finish its timestamp, then go older.
 		c := cur.time()
-		ties, err := r.scanEntries(ctx, idx.tieCQL(), companyID, g.bucket, int16(shard), c, cur.Slug, limit)
+		ties, err := r.scanEntries(ctx, idx.tieCQL(), companyID, g.bucket, int16(shard), urlType, c, cur.Slug, limit)
 		if err != nil {
 			return nil, err
 		}
@@ -205,7 +211,7 @@ func (r *ScyllaTxtlyRepository) readShard(ctx context.Context, idx listIndex, co
 	}
 
 	if hiExcl.After(g.lo) && len(out) < limit {
-		rows, err := r.scanEntries(ctx, idx.rangeCQL(), companyID, g.bucket, int16(shard), g.lo, hiExcl, limit-len(out))
+		rows, err := r.scanEntries(ctx, idx.rangeCQL(), companyID, g.bucket, int16(shard), urlType, g.lo, hiExcl, limit-len(out))
 		if err != nil {
 			return nil, err
 		}
@@ -214,7 +220,7 @@ func (r *ScyllaTxtlyRepository) readShard(ctx context.Context, idx listIndex, co
 	return out, nil
 }
 
-// readGroup merges the shards of one bucket.
+// readGroup merges the shards and url_types of one bucket.
 func (r *ScyllaTxtlyRepository) readGroup(ctx context.Context, idx listIndex, companyID string, g bucketGroup, cur *listCursor, limit int) ([]indexEntry, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -226,21 +232,23 @@ func (r *ScyllaTxtlyRepository) readGroup(ctx context.Context, idx listIndex, co
 		firstErr error
 	)
 	for shard := 0; shard < g.shards; shard++ {
-		wg.Add(1)
-		go func(shard int) {
-			defer wg.Done()
-			rows, err := r.readShard(ctx, idx, companyID, g, shard, cur, limit)
-			mu.Lock()
-			defer mu.Unlock()
-			if err != nil {
-				if firstErr == nil {
-					firstErr = err
-					cancel()
+		for _, urlType := range listURLTypes {
+			wg.Add(1)
+			go func(shard int, urlType int16) {
+				defer wg.Done()
+				rows, err := r.readShard(ctx, idx, companyID, g, shard, urlType, cur, limit)
+				mu.Lock()
+				defer mu.Unlock()
+				if err != nil {
+					if firstErr == nil {
+						firstErr = err
+						cancel()
+					}
+					return
 				}
-				return
-			}
-			all = append(all, rows...)
-		}(shard)
+				all = append(all, rows...)
+			}(shard, urlType)
+		}
 	}
 	wg.Wait()
 	if firstErr != nil {

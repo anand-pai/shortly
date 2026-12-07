@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -111,6 +112,20 @@ func TestCursorRoundTrip(t *testing.T) {
 		}
 		if _, err := decodeCursor(kind, bad); !errors.Is(err, ErrInvalidFilter) {
 			t.Errorf("decodeCursor(%q, %s) err = %v, want ErrInvalidFilter", bad, kind, err)
+		}
+	}
+}
+
+// url_type is the first clustering column, so Scylla only accepts a time
+// restriction when url_type is restricted by equality first.
+func TestListCQLRestrictsURLTypeBeforeTime(t *testing.T) {
+	for _, idx := range []listIndex{createdIndex, expiryIndex} {
+		for name, cql := range map[string]string{"range": idx.rangeCQL(), "tie": idx.tieCQL()} {
+			typeAt := strings.Index(cql, "url_type = ?")
+			timeAt := strings.Index(cql, idx.timeCol+" ")
+			if typeAt < 0 || timeAt < 0 || typeAt > timeAt {
+				t.Errorf("%s %s CQL must restrict url_type before %s:%s", idx.kind, name, idx.timeCol, cql)
+			}
 		}
 	}
 }

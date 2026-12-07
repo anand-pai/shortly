@@ -13,22 +13,8 @@ list_scenarios() {
   done
 }
 
-usage() {
-  cat <<'EOF'
-Usage: scripts/loadtest/run-scenario.sh <scenario|list> [options]
-
-  <scenario>       number (5), name (05-whale-burst-tiered) or path to a .env file
-  --binary PATH    loadtest binary to copy into the pods (default ./loadtest)
-  --total-rps N    replace the scenario's TOTAL_RPS
-  --duration D     replace the scenario's DURATION (Go duration, e.g. 5m)
-  --skip-policy    do not touch txtly.company_partition_policy
-  --no-wait        after a policy change, do not wait for the 5 min app policy cache
-  --restart-app    restart txtly-app instead of waiting (only if the pods start the app themselves)
-EOF
-}
-
 if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
-  usage
+  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 fi
 if [ "$1" = "list" ]; then
@@ -46,14 +32,6 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --binary)
       bin=${2:?--binary needs a path}
-      shift
-      ;;
-    --total-rps)
-      export TOTAL_RPS_OVERRIDE=${2:?--total-rps needs a number}
-      shift
-      ;;
-    --duration)
-      export DURATION_OVERRIDE=${2:?--duration needs a value like 5m}
       shift
       ;;
     --skip-policy) skip_policy=1 ;;
