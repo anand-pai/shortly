@@ -51,7 +51,7 @@ spec:
             - name: OTHER_CHANNEL_PERCENT
               value: "25"
             - name: DURATION
-              value: 5m
+              value: 30m
             # Load-test companies zab1 .. zab100. Scenario files in
             # scripts/loadtest/scenarios/ override these per run; see copy-loadtest.sh.
             - name: COMPANY_PREFIX

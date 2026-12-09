@@ -35,11 +35,11 @@ func TestChannelLayoutsHaveSeparateWidths(t *testing.T) {
 	sms := channelLayouts[ChannelSMS]
 	rcs := channelLayouts[ChannelRCSWA]
 
-	if sms.seqBits != 36 || sms.totalBits != 48 || sms.slugLen != 8 {
-		t.Fatalf("sms layout = %+v, want 36 counter bits, 48 total bits, 8 char slug", sms)
+	if sms.seqBits != 28 || sms.totalBits != 40 || sms.slugLen != 8 {
+		t.Fatalf("sms layout = %+v, want 28 counter bits, 40 total bits, 8 char slug", sms)
 	}
-	if rcs.seqBits != 52 || rcs.totalBits != 64 || rcs.slugLen != 11 {
-		t.Fatalf("rcs layout = %+v, want 52 counter bits, 64 total bits, 11 char slug", rcs)
+	if rcs.seqBits != 46 || rcs.totalBits != 58 || rcs.slugLen != 11 {
+		t.Fatalf("rcs layout = %+v, want 46 counter bits, 58 total bits, 11 char slug", rcs)
 	}
 }
 
@@ -85,6 +85,9 @@ func TestGenerateSlugUsesTheChannelCounter(t *testing.T) {
 	}
 	if len(sms1) != 8 || len(rcs1) != 11 {
 		t.Fatalf("lengths sms=%d rcs=%d", len(sms1), len(rcs1))
+	}
+	if !strings.HasPrefix(sms1, "_") || !strings.HasPrefix(rcs1, "_") {
+		t.Fatalf("expected '_' prefix, got sms=%q rcs=%q", sms1, rcs1)
 	}
 	if strings.TrimLeft(sms1, "0") == strings.TrimLeft(rcs1, "0") {
 		t.Fatal("channels produced the same slug body")
@@ -178,7 +181,7 @@ func TestGenerateSlugReusesRCSCounterForOtherChannels(t *testing.T) {
 	}
 }
 
-func TestSMSCounterExhaustsAt36Bits(t *testing.T) {
+func TestSMSCounterExhaustsAt28Bits(t *testing.T) {
 	t.Setenv("REGION_ID", "0")
 	t.Setenv("POD_NAME", "")
 
@@ -191,7 +194,7 @@ func TestSMSCounterExhaustsAt36Bits(t *testing.T) {
 	t.Cleanup(gen.Close)
 
 	if _, err = gen.GenerateSlug(ChannelSMS); err == nil {
-		t.Fatal("expected the 36-bit SMS counter to be exhausted")
+		t.Fatal("expected the 28-bit SMS counter to be exhausted")
 	}
 	rcs, err := gen.GenerateSlug(ChannelRCSWA)
 	if err != nil {

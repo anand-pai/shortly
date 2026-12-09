@@ -123,13 +123,14 @@ func (c *Clients) Probe(ctx context.Context) error {
 }
 
 func randomProbeSlug() (string, error) {
-	var raw [8]byte
+	var raw [7]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return "", err
 	}
-	slug := make([]byte, len(raw))
+	slug := make([]byte, 1+len(raw))
+	slug[0] = '_'
 	for i, b := range raw {
-		slug[i] = probeSlugAlphabet[int(b)%len(probeSlugAlphabet)]
+		slug[1+i] = probeSlugAlphabet[int(b)%len(probeSlugAlphabet)]
 	}
 	return string(slug), nil
 }

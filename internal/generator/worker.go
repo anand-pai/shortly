@@ -47,9 +47,11 @@ func GetWorkerIdentity() (*WorkerIdentity, error) {
 		}
 	}
 
+	// podName := helpers.GetEnv("INCREMENT_VALUE")
+
 	return &WorkerIdentity{
 		RegionID: regionID,
-		WorkerID: workerID,
+		WorkerID: workerID+1000,
 	}, nil
 }
 

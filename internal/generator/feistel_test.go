@@ -3,38 +3,39 @@ package generator
 import "testing"
 
 func TestToBase62RoundTrip(t *testing.T) {
-	sms := []uint64{0, 1, 62, 1<<47 - 1, 1 << 47, (1 << 48) - 1}
+	sms := []uint64{0, 1, 62, 1<<39 - 1, 1 << 39, Max40Bits}
 	for _, id := range sms {
-		slug, err := ToBase62(id, 48)
+		slug, err := ToBase62(id, 40)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(slug) != 8 {
-			t.Fatalf("48-bit slug %q len = %d", slug, len(slug))
+		if len(slug) != 8 || slug[0] != '_' {
+			t.Fatalf("40-bit slug %q len = %d", slug, len(slug))
 		}
-		if got := decode48(slug); got != id {
-			t.Fatalf("48-bit %d encoded to %s decoded to %d", id, slug, got)
+		got, ok := decode62(slug[1:])
+		if !ok || got != id {
+			t.Fatalf("40-bit %d encoded to %s decoded to %d ok=%v", id, slug, got, ok)
 		}
 	}
 
-	rcs := []uint64{0, 1, 62, (1 << 48) - 1, 1 << 48, ^uint64(0)}
+	rcs := []uint64{0, 1, 62, Max40Bits, 1 << 40, Max58Bits}
 	for _, id := range rcs {
-		slug, err := ToBase62(id, 64)
+		slug, err := ToBase62(id, 58)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(slug) != 11 {
-			t.Fatalf("64-bit slug %q len = %d", slug, len(slug))
+		if len(slug) != 11 || slug[0] != '_' {
+			t.Fatalf("58-bit slug %q len = %d", slug, len(slug))
 		}
-		got, ok := decode62(slug)
+		got, ok := decode62(slug[1:])
 		if !ok || got != id {
-			t.Fatalf("64-bit %d encoded to %s decoded to %d ok=%v", id, slug, got, ok)
+			t.Fatalf("58-bit %d encoded to %s decoded to %d ok=%v", id, slug, got, ok)
 		}
 	}
 
 	seen := map[string]uint64{}
 	for id := uint64(0); id < 10000; id++ {
-		slug, err := ToBase62(id, 48)
+		slug, err := ToBase62(id, 40)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -42,31 +43,6 @@ func TestToBase62RoundTrip(t *testing.T) {
 			t.Fatalf("slug %s from %d and %d", slug, prev, id)
 		}
 		seen[slug] = id
-	}
-}
-
-func decode48(s string) uint64 {
-	var n uint64
-	for i := 0; i < len(s); i++ {
-		n = (n << 6) | uint64(index64(s[i]))
-	}
-	return n
-}
-
-func index64(c byte) int {
-	switch {
-	case c >= '0' && c <= '9':
-		return int(c - '0')
-	case c >= 'a' && c <= 'z':
-		return int(c-'a') + 10
-	case c >= 'A' && c <= 'Z':
-		return int(c-'A') + 36
-	case c == '-':
-		return 62
-	case c == '_':
-		return 63
-	default:
-		return -1
 	}
 }
 

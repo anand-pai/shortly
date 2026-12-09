@@ -134,7 +134,7 @@ func (m *memCreate) Create(_ context.Context, longURL, companyID string, channel
 	case 1:
 		m.rcs.Add(1)
 	}
-	return fmt.Sprintf("%08x", m.n.Add(1)), nil
+	return fmt.Sprintf("_%07x", m.n.Add(1)), nil
 }
 
 type memClick struct {
@@ -452,7 +452,7 @@ func (s *stubShortener) CreateShortUrl(_ context.Context, req *gen.CreateUrlRequ
 	}
 	s.mu.Lock()
 	s.n++
-	slug := fmt.Sprintf("%08x", s.n)
+	slug := fmt.Sprintf("_%07x", s.n)
 	s.urls[slug] = req.GetLongUrl()
 	s.mu.Unlock()
 	return &gen.CreateUrlResponse{ShortUrl: "https://shortly-svc/" + slug}, nil

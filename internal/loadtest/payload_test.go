@@ -36,13 +36,20 @@ func TestCompanyIDs(t *testing.T) {
 }
 
 func TestSlugFromShortURL(t *testing.T) {
-	slug, err := slugFromShortURL("https://shortly-svc/Ab12Cd34")
-	if err != nil || slug != "Ab12Cd34" {
+	slug, err := slugFromShortURL("https://shortly-svc/_Ab12Cd3")
+	if err != nil || slug != "_Ab12Cd3" {
 		t.Fatalf("slug %q err %v", slug, err)
 	}
-	slug, err = slugFromShortURL("https://shortly-svc/Ab12Cd34?x=1")
-	if err != nil || slug != "Ab12Cd34" {
+	slug, err = slugFromShortURL("https://shortly-svc/_Ab12Cd34Ef")
+	if err != nil || slug != "_Ab12Cd34Ef" {
+		t.Fatalf("rcs slug %q err %v", slug, err)
+	}
+	slug, err = slugFromShortURL("https://shortly-svc/_Ab12Cd3?x=1")
+	if err != nil || slug != "_Ab12Cd3" {
 		t.Fatalf("query slug %q err %v", slug, err)
+	}
+	if _, err := slugFromShortURL("https://shortly-svc/Ab12Cd34"); err == nil {
+		t.Fatal("expected reject without '_' prefix")
 	}
 	if _, err := slugFromShortURL("https://shortly-svc/short"); err == nil {
 		t.Fatal("expected reject")

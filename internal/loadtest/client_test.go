@@ -12,7 +12,7 @@ func TestClickerStopsAtRedirect(t *testing.T) {
 	var followed atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/Abcd1234":
+		case "/_Abcd123":
 			http.Redirect(w, r, "/followed", http.StatusFound)
 		default:
 			followed.Add(1)
@@ -22,7 +22,7 @@ func TestClickerStopsAtRedirect(t *testing.T) {
 	defer srv.Close()
 
 	clicker := newHTTPClicker(srv.URL, 2*time.Second, 2)
-	code, err := clicker.Click(t.Context(), "Abcd1234")
+	code, err := clicker.Click(t.Context(), "_Abcd123")
 	if err != nil {
 		t.Fatal(err)
 	}

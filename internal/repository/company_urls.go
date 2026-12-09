@@ -40,7 +40,7 @@ var (
 // the first clustering column, so a time range can only be read inside one
 // url_type. Every type is read separately and the results are merged in the app.
 // Add a value here whenever the writer starts storing a new url_type.
-var listURLTypes = []int16{0, 1}
+var listURLTypes = []int16{2}
 
 // listIndex describes one of the two listing tables. Both have the same shape:
 // ((company_id, <bucket>, shard_id), url_type, <time>, slug).

@@ -28,7 +28,7 @@ var longURLExamples = []string{
 
 var (
 	errBadSlug       = errors.New("short url did not contain a slug")
-	slugPattern      = regexp.MustCompile(`^(?:[0-9A-Za-z_-]{8}|[0-9A-Za-z]{9}|[0-9A-Za-z]{11})$`)
+	slugPattern      = regexp.MustCompile(`^_(?:[0-9A-Za-z]{7}|[0-9A-Za-z]{10})$`)
 	companyIDPattern = regexp.MustCompile(`^z[a-z0-9]+$`)
 )
 
